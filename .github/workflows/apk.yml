@@ -1,7 +1,7 @@
 name: Build signed Android APK
 
-# 与 ci.yml 分开：APK 是 Windows + Android SDK/NDK + Node.js Mobile 的重构建，
-# 单次 30~75 分钟，不适合挂在每次 push 上。
+# 与 ci.yml 分开：APK 需要 Linux 上重编 16 KB Node.js Mobile runtime（3 ABI 并行）
+# 加 Windows 上 Android SDK/NDK + Gradle 构建，整体 1~2 小时，不适合挂在每次 push 上。
 on:
   workflow_dispatch:
   push:
@@ -16,8 +16,121 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # 官方预编译的 nodejs-mobile v18.20.4 libnode.so 是 4 KB 对齐的，
+  # 在 Android 15+ 16 KB page-size 设备上加载不了，也过不了 android-package.test.js。
+  # 必须像上游一样在 Linux 上用 LDFLAGS=-Wl,-z,max-page-size=16384 重编三个 ABI。
+  node_mobile_build:
+    name: Build 16 KB Node.js Mobile (${{ matrix.target_arch }})
+    runs-on: ubuntu-22.04
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        target_arch: [arm, arm64, x86_64]
+    steps:
+      - name: Checkout pinned Node.js Mobile source
+        uses: actions/checkout@v4
+        with:
+          repository: nodejs-mobile/nodejs-mobile
+          ref: ff4e063f1f1911047c067335ad0a3d81336236ca
+          fetch-depth: 1
+
+      - name: Install build utils
+        run: sudo apt-get update && sudo apt-get install -y gcc-multilib g++-multilib
+
+      - name: Setup Android NDK
+        id: setup-ndk
+        uses: nttld/setup-ndk@v1
+        with:
+          ndk-version: r24
+          add-to-path: false
+
+      - name: Build pinned 16 KB Node.js Mobile library
+        env:
+          MY_ANDROID_NDK_HOME: ${{ steps.setup-ndk.outputs.ndk-path }}
+          TARGET_ARCH: ${{ matrix.target_arch }}
+          LDFLAGS: -Wl,-z,max-page-size=16384
+        run: |
+          set -euo pipefail
+          ./tools/android_build.sh "$MY_ANDROID_NDK_HOME" 24 "$TARGET_ARCH"
+          rm -rf ./out_android/libnode
+          test -s "./out_android/$(case "$TARGET_ARCH" in arm) echo armeabi-v7a;; arm64) echo arm64-v8a;; x86_64) echo x86_64;; esac)/libnode.so"
+
+      - name: Upload ABI runtime
+        uses: actions/upload-artifact@v4
+        with:
+          name: syncwatch-node-mobile-${{ matrix.target_arch }}
+          path: out_android
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 3
+
+  node_mobile_combine:
+    name: Combine 16 KB Node.js Mobile runtime
+    needs: node_mobile_build
+    runs-on: ubuntu-22.04
+    timeout-minutes: 20
+    steps:
+      - name: Checkout pinned Node.js Mobile source
+        uses: actions/checkout@v4
+        with:
+          repository: nodejs-mobile/nodejs-mobile
+          ref: ff4e063f1f1911047c067335ad0a3d81336236ca
+          fetch-depth: 1
+
+      - name: Download ABI runtimes
+        uses: actions/download-artifact@v4
+        with:
+          pattern: syncwatch-node-mobile-*
+          path: out_android
+          merge-multiple: true
+
+      - name: Assemble runtime
+        run: |
+          set -euo pipefail
+          test -s out_android/arm64-v8a/libnode.so
+          test -s out_android/armeabi-v7a/libnode.so
+          test -s out_android/x86_64/libnode.so
+          ./configure
+          rm -rf node-mobile-runtime
+          mkdir -p node-mobile-runtime/bin node-mobile-runtime/include
+          cp -R out_android/* node-mobile-runtime/bin/
+          ./tools/copy_libnode_headers.sh android
+          cp -R out_android/libnode/include/* node-mobile-runtime/include/
+          test -s node-mobile-runtime/include/node/node.h
+          sha256sum node-mobile-runtime/bin/*/libnode.so > node-mobile-runtime/libnode-sha256.txt
+          printf '{"schema":"nodejs-mobile-runtime-v1","sourceRepository":"https://github.com/nodejs-mobile/nodejs-mobile","sourceRevision":"ff4e063f1f1911047c067335ad0a3d81336236ca","pageSize":16384}\n' > node-mobile-runtime/provenance.json
+
+      - name: Verify 16 KB ELF alignment
+        run: |
+          set -euo pipefail
+          printf '%s  %s\n' \
+            '6b7970057e8382e6e8cabeecb8637929054c28d168c3755cb1160b0062fac4c9' 'node-mobile-runtime/include/node/node.h' \
+            | sha256sum --check --strict
+          test "$(find node-mobile-runtime/bin -mindepth 2 -maxdepth 2 -type f -name libnode.so | wc -l | tr -d ' ')" = "3"
+          sha256sum --check --strict node-mobile-runtime/libnode-sha256.txt
+          for so in node-mobile-runtime/bin/*/libnode.so; do
+            alignments=$(readelf -lW "$so" | awk '$1 == "LOAD" { print $NF }')
+            test -n "$alignments"
+            if printf '%s\n' "$alignments" | grep -qv '^0x4000$'; then
+              echo "Unexpected ELF LOAD alignment in $so: $alignments" >&2
+              exit 1
+            fi
+          done
+          echo '16 KB ELF LOAD alignment: OK'
+
+      - name: Upload combined runtime
+        uses: actions/upload-artifact@v4
+        with:
+          name: syncwatch-node-mobile-runtime
+          path: node-mobile-runtime
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 3
+
   apk:
     name: Build and verify signed APK
+    needs: node_mobile_combine
     runs-on: windows-2022
     timeout-minutes: 90
     env:
@@ -27,6 +140,25 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+
+      - name: Download combined 16 KB Node.js Mobile runtime
+        uses: actions/download-artifact@v4
+        with:
+          name: syncwatch-node-mobile-runtime
+          path: mobile/app/libnode
+
+      - name: Verify downloaded runtime
+        shell: pwsh
+        run: |
+          $required = @(
+            'bin\arm64-v8a\libnode.so', 'bin\armeabi-v7a\libnode.so', 'bin\x86_64\libnode.so',
+            'include\node\node.h'
+          )
+          foreach ($relative in $required) {
+            $path = Join-Path 'mobile\app\libnode' $relative
+            if (-not (Test-Path -LiteralPath $path -PathType Leaf)) { throw "16 KB runtime 缺失: $path" }
+          }
+          Write-Host '16 KB Node.js Mobile runtime ready'
 
       - name: Setup Java 17
         uses: actions/setup-java@v4
