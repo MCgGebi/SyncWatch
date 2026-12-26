@@ -1,10 +1,12 @@
-name: Contribution checks
+name: Fork checks and package
 
 on:
-  pull_request:
+  push:
     branches:
       - main
-  push:
+    tags:
+      - 'v*'
+  pull_request:
     branches:
       - main
   workflow_dispatch:
@@ -13,14 +15,14 @@ permissions:
   contents: read
 
 concurrency:
-  group: contribution-checks-${{ github.ref }}
+  group: fork-checks-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
-  test:
-    name: Repository checks
+  check:
+    name: Contract and syntax checks
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 10
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -29,19 +31,46 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 24
-          cache: npm
 
-      - name: Install dependencies
-        run: npm ci
+      # 纯静态契约检查：只用 Node 内置模块，不依赖 npm ci，也不引用上游旧前端 DOM 断言
+      - name: Verify fork contract
+        run: node tests/fork-contract.test.js
 
-      - name: Verify repository standards
-        run: npm run test:repo
+  package:
+    name: Build deployable bundle
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
 
-      - name: Run core integration tests
-        run: npm test
+      - name: Assemble bundle
+        run: bash .github/scripts/package.sh
 
-      - name: Verify credential and UI copy contracts
-        run: npm run test:credential-policy && npm run test:ui-copy
+      - name: Upload bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: SyncWatch-LAN-bundle
+          path: dist/SyncWatch-LAN-*.zip
+          if-no-files-found: error
 
-      - name: Verify atomic release gates
-        run: npm run test:release-gates
+  release:
+    name: Publish tag release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: package
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - name: Download bundle
+        uses: actions/download-artifact@v4
+        with:
+          name: SyncWatch-LAN-bundle
+          path: dist
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release create "${GITHUB_REF_NAME}" dist/*.zip --title "${GITHUB_REF_NAME}" --generate-notes

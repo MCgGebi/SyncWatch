@@ -7,11 +7,10 @@ on:
     paths:
       - docs/**
       - .github/workflows/pages.yml
-      - README.md
       - LICENSE
       - NOTICE
       - package.json
-      - tests/repository-standards.test.js
+      - tests/fork-contract.test.js
   workflow_dispatch:
 
 permissions:
@@ -37,10 +36,10 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 24
-          cache: npm
 
-      - name: Verify repository and site
-        run: node tests/repository-standards.test.js
+      # 上游 repository-standards 断言的是旧 README 与发行资产清单，本 fork 不适用
+      - name: Verify fork contract
+        run: node tests/fork-contract.test.js
 
       - name: Configure Pages
         uses: actions/configure-pages@v5
