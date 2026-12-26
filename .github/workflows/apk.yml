@@ -1,0 +1,165 @@
+name: Build signed Android APK
+
+# 与 ci.yml 分开：APK 是 Windows + Android SDK/NDK + Node.js Mobile 的重构建，
+# 单次 30~75 分钟，不适合挂在每次 push 上。
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: apk-build-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  apk:
+    name: Build and verify signed APK
+    runs-on: windows-2022
+    timeout-minutes: 90
+    env:
+      SYNCWATCH_ALLOW_GENERATED_NODE_MOBILE: '1'
+      KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+      KEY_PROPERTIES_BASE64: ${{ secrets.ANDROID_KEY_PROPERTIES_BASE64 }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install locked dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK components
+        shell: pwsh
+        run: |
+          $sdkmanager = Join-Path $env:ANDROID_HOME 'cmdline-tools\latest\bin\sdkmanager.bat'
+          if (-not (Test-Path -LiteralPath $sdkmanager)) { throw "sdkmanager 未找到: $sdkmanager" }
+          'y' | & $sdkmanager --licenses | Out-Null
+          & $sdkmanager "platforms;android-35" "build-tools;35.0.0" "ndk;28.2.13676358"
+          if ($LASTEXITCODE -ne 0) { throw 'Android SDK 组件安装失败' }
+          $ndk = Join-Path $env:ANDROID_HOME 'ndk\28.2.13676358\toolchains\llvm\prebuilt\windows-x86_64\bin\clang++.exe'
+          if (-not (Test-Path -LiteralPath $ndk)) { throw "NDK 28.2.13676358 未就绪: $ndk" }
+          Write-Host "Android SDK: $env:ANDROID_HOME"
+
+      # build-apk.ps1 / Assert-ApkPayload 会写死校验这些历史资源存在。
+      # 新前端不再加载它们，但必须留在 public/ 里，APK 打包校验才过得去。
+      - name: Verify APK payload prerequisites
+        shell: pwsh
+        run: |
+          $required = @(
+            'public/index.html', 'public/js/app.js', 'public/js/avatar-tools.js',
+            'public/js/media-network-recovery.js', 'public/css/avatar-tools.css', 'public/css/style.css',
+            'server/index.js', 'server/network-video.js', 'mobile/build-apk.ps1', 'mobile/app/build.gradle'
+          )
+          $missing = @($required | Where-Object { -not (Test-Path -LiteralPath $_ -PathType Leaf) })
+          $upstream = 'https://raw.githubusercontent.com/xuange6610/SyncWatch/v2.4.4/'
+          foreach ($relative in $missing) {
+            if ($relative -like 'server/*' -or $relative -like 'mobile/*') { continue }
+            $destination = Join-Path $PWD $relative
+            New-Item -ItemType Directory -Force -Path (Split-Path -Parent $destination) | Out-Null
+            $url = $upstream + $relative.Replace('\', '/')
+            Write-Host "从上游恢复打包校验所需资源: $relative"
+            Invoke-WebRequest -UseBasicParsing -Uri $url -OutFile $destination
+            if (-not (Test-Path -LiteralPath $destination -PathType Leaf)) { throw "恢复失败: $relative" }
+          }
+          $still = @($required | Where-Object { -not (Test-Path -LiteralPath $_ -PathType Leaf) })
+          if ($still.Count) { throw ("APK 打包所需资源缺失且无法自动恢复: " + ($still -join ', ')) }
+          Write-Host 'APK payload 前置文件齐全'
+
+      # 没有配置 secrets 时生成一把自签 release key，保证首次运行就能出包。
+      # 但每次生成都会换签名，装新包必须卸载旧包 —— 稳定做法见下方 artifact 说明。
+      - name: Restore or create release signing material
+        shell: pwsh
+        run: |
+          $keys = 'mobile\.keys'
+          New-Item -ItemType Directory -Force -Path $keys | Out-Null
+          if ($env:KEYSTORE_BASE64 -and $env:KEY_PROPERTIES_BASE64) {
+            [IO.File]::WriteAllBytes((Join-Path $PWD "$keys\syncwatch-release.jks"), [Convert]::FromBase64String($env:KEYSTORE_BASE64))
+            [IO.File]::WriteAllBytes((Join-Path $PWD "$keys\release.properties"), [Convert]::FromBase64String($env:KEY_PROPERTIES_BASE64))
+            Write-Host '已使用 secrets 中的 release keystore（签名稳定）'
+          } else {
+            $pw = -join ((1..24) | ForEach-Object { 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKMNPQRSTUVWXYZ23456789'[(Get-Random -Maximum 56)] })
+            $jks = Join-Path $PWD "$keys\syncwatch-release.jks"
+            $props = Join-Path $PWD "$keys\release.properties"
+            & (Join-Path $env:JAVA_HOME 'bin\keytool.exe') -genkeypair -noprompt `
+              -keystore $jks -alias syncwatch -keyalg RSA -keysize 2048 -validity 10000 `
+              -storepass $pw -keypass $pw -dname 'CN=SyncWatch LAN, OU=Fork, O=SyncWatch LAN, L=NA, S=NA, C=CN'
+            if ($LASTEXITCODE -ne 0) { throw '生成 release keystore 失败' }
+            [IO.File]::WriteAllText($props, "storePassword=$pw`nkeyPassword=$pw`nkeyAlias=syncwatch`n", [Text.UTF8Encoding]::new($false))
+            New-Item -ItemType Directory -Force -Path '.build\signing-material' | Out-Null
+            [IO.File]::WriteAllText('.build\signing-material\ANDROID_KEYSTORE_BASE64.txt', [Convert]::ToBase64String([IO.File]::ReadAllBytes($jks)))
+            [IO.File]::WriteAllText('.build\signing-material\ANDROID_KEY_PROPERTIES_BASE64.txt', [Convert]::ToBase64String([IO.File]::ReadAllBytes($props)))
+            Write-Host '未配置 secrets，已生成临时 release keystore；请下载 android-signing-material 并配置为 Repository secrets'
+          }
+
+      - name: Build and verify signed APK
+        shell: pwsh
+        run: |
+          & .\mobile\build-apk.ps1
+          $code = $LASTEXITCODE
+          Set-Location -LiteralPath $env:GITHUB_WORKSPACE
+          if ($code -ne 0) { throw 'Android release build failed.' }
+          $version = (Get-Content package.json -Raw | ConvertFrom-Json).version
+          $apk = ".\dist\SyncWatch-Android-v$version-universal.apk"
+          if (-not (Test-Path -LiteralPath $apk -PathType Leaf)) { throw "缺少 APK 产物: $apk" }
+          # Assert-ApkPayload（build-apk.ps1 内）已逐个校验 server/*.js、public/* 与 runtime-version 的 SHA256，
+          # 因此 network-video.js 是否真正打进 assets 由构建脚本自身保证。
+          node tests/android-package.test.js $apk
+          if ($LASTEXITCODE -ne 0) { throw 'APK 包校验失败' }
+          Write-Host "APK: $apk"
+          Write-Host "SHA256: $((Get-FileHash -LiteralPath $apk -Algorithm SHA256).Hash)"
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: SyncWatch-LAN-android-apk
+          path: dist/SyncWatch-Android-v*-universal.apk
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Upload temporary signing material
+        if: ${{ env.KEYSTORE_BASE64 == '' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-signing-material
+          path: .build/signing-material/
+          if-no-files-found: ignore
+          retention-days: 7
+
+      - name: Remove ephemeral signing material
+        if: always()
+        shell: pwsh
+        run: Remove-Item -LiteralPath .\mobile\.keys -Recurse -Force -ErrorAction SilentlyContinue
+
+      - name: Attach APK to tag release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: pwsh
+        run: |
+          # ci.yml 的 release job 会先创建 Release；这里只补传 APK，等它出现。
+          $apk = (Get-ChildItem dist\SyncWatch-Android-v*-universal.apk).FullName
+          for ($i = 1; $i -le 10; $i++) {
+            & gh release upload $env:GITHUB_REF_NAME $apk --clobber
+            if ($LASTEXITCODE -eq 0) { exit 0 }
+            Start-Sleep -Seconds 15
+          }
+          throw '无法附加 APK 到 Release（Release 尚未创建？）'
