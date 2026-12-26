@@ -9,7 +9,7 @@ on:
       - 'v*'
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: apk-build-${{ github.ref }}
@@ -43,20 +43,48 @@ jobs:
       - name: Install locked dependencies
         run: npm ci --no-audit --no-fund
 
+      # v3 默认 packages 含早已下线的 'tools'，新版 cmdline-tools 会报
+      # "Failed to find package 'tools'" 并 exit 1，必须显式覆盖。
       - name: Setup Android SDK
         uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+          accept-android-sdk-licenses: true
+          log-accepted-android-sdk-licenses: false
 
       - name: Install Android SDK components
         shell: pwsh
         run: |
-          $sdkmanager = Join-Path $env:ANDROID_HOME 'cmdline-tools\latest\bin\sdkmanager.bat'
-          if (-not (Test-Path -LiteralPath $sdkmanager)) { throw "sdkmanager 未找到: $sdkmanager" }
-          'y' | & $sdkmanager --licenses | Out-Null
-          & $sdkmanager "platforms;android-35" "build-tools;35.0.0" "ndk;28.2.13676358"
-          if ($LASTEXITCODE -ne 0) { throw 'Android SDK 组件安装失败' }
-          $ndk = Join-Path $env:ANDROID_HOME 'ndk\28.2.13676358\toolchains\llvm\prebuilt\windows-x86_64\bin\clang++.exe'
-          if (-not (Test-Path -LiteralPath $ndk)) { throw "NDK 28.2.13676358 未就绪: $ndk" }
-          Write-Host "Android SDK: $env:ANDROID_HOME"
+          $sdkRoot = if ($env:ANDROID_HOME) { $env:ANDROID_HOME }
+                     elseif ($env:ANDROID_SDK_ROOT) { $env:ANDROID_SDK_ROOT }
+                     else { 'C:\Android\android-sdk' }
+          $sdkRoot = [System.IO.Path]::GetFullPath($sdkRoot)
+          # setup-android 解压到 cmdline-tools/<版本>/bin，不是 cmdline-tools/latest
+          $manager = Get-ChildItem -LiteralPath (Join-Path $sdkRoot 'cmdline-tools') -Recurse -File `
+            -Filter 'sdkmanager.bat' -ErrorAction SilentlyContinue | Select-Object -First 1 -ExpandProperty FullName
+          if (-not $manager) { throw "sdkmanager 未找到于 $sdkRoot\cmdline-tools" }
+          "ANDROID_HOME=$sdkRoot" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          "ANDROID_SDK_ROOT=$sdkRoot" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          Write-Host "sdkmanager: $manager"
+
+          $need = [System.Collections.Generic.List[string]]::new()
+          if (-not (Test-Path -LiteralPath (Join-Path $sdkRoot 'platforms\android-35\android.jar'))) { $need.Add('platforms;android-35') }
+          if (-not (Test-Path -LiteralPath (Join-Path $sdkRoot 'build-tools\35.0.0\aapt.exe'))) { $need.Add('build-tools;35.0.0') }
+          if (-not (Test-Path -LiteralPath (Join-Path $sdkRoot 'ndk\28.2.13676358\toolchains\llvm\prebuilt\windows-x86_64\bin\clang++.exe'))) { $need.Add('ndk;28.2.13676358') }
+          foreach ($package in $need) {
+            Write-Host "sdkmanager 安装: $package"
+            & $manager "--sdk_root=$sdkRoot" $package
+            if ($LASTEXITCODE -ne 0) { throw "sdkmanager 安装失败: $package" }
+          }
+          if (-not $need.Count) { Write-Host '三个 SDK 组件均已预装，跳过下载' }
+          foreach ($required in @(
+            (Join-Path $sdkRoot 'platforms\android-35\android.jar'),
+            (Join-Path $sdkRoot 'build-tools\35.0.0\aapt.exe'),
+            (Join-Path $sdkRoot 'ndk\28.2.13676358\toolchains\llvm\prebuilt\windows-x86_64\bin\clang++.exe')
+          )) {
+            if (-not (Test-Path -LiteralPath $required -PathType Leaf)) { throw "SDK 组件缺失: $required" }
+          }
+          Write-Host "Android SDK ready: $sdkRoot"
 
       # build-apk.ps1 / Assert-ApkPayload 会写死校验这些历史资源存在。
       # 新前端不再加载它们，但必须留在 public/ 里，APK 打包校验才过得去。
