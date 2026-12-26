@@ -34,6 +34,7 @@ const multer = require('multer');
 const QRCode = require('qrcode');
 const { Server: SocketIOServer } = require('socket.io');
 const networkQualityPolicy = require('../public/js/network-quality-policy');
+const { createNetworkVideo } = require('./network-video');
 const { extractAiModelIds, extractAiText, modelEndpointCandidates, normalizeEndpointPath, proxyAiJson } = require('./ai-relay');
 const { createLatestReleaseChecker } = require('./latest-release');
 const { clientFacingAddressState } = require('./client-address-privacy');
@@ -2939,7 +2940,7 @@ async function startSyncWatchServer(options = {}) {
   // storage outage. Keep safe metadata and queue references so restoring the
   // file makes it usable again without rebuilding the library index.
   state.files = state.files.filter((file) => file && (safeStoredName(file.storedName)
-    || (file.sourceType === 'remote' && /^https:\/\/[^\s]+$/i.test(String(file.sourceUrl || '')))));
+    || (['remote', 'network'].includes(file.sourceType) && /^https:\/\/[^\s]+$/i.test(String(file.sourceUrl || '')))));
   for (const room of Object.values(state.rooms)) {
     room.queue = room.queue.filter((id) => state.files.some((file) => file.id === id && file.roomId === room.id && file.status === 'approved' && ['video', 'audio'].includes(file.category)));
     room.queueFileModes = Object.fromEntries(Object.entries(room.queueFileModes || {})
@@ -2979,6 +2980,8 @@ async function startSyncWatchServer(options = {}) {
   }
 
   const app = express();
+  // 网络视频主机代理是否就绪：供客户端能力探测，避免旧服务端下静默超时
+  let networkVideoProxyEnabled = false;
   const httpServer = http.createServer(app);
   httpServer.requestTimeout = HARD_REQUEST_TIMEOUT_MS;
   const io = new SocketIOServer(httpServer, {
@@ -3508,8 +3511,9 @@ async function startSyncWatchServer(options = {}) {
     persistTimer.unref?.();
   }
   const findFile = (id) => state.files.find((file) => file.id === id);
+  const isVirtualMedia = (file) => ['remote', 'network'].includes(file?.sourceType);
   function mediaFileAvailability(file) {
-    if (file?.sourceType === 'remote' && /^https:\/\/[^\s]+$/i.test(String(file.sourceUrl || ''))) {
+    if (isVirtualMedia(file) && /^https:\/\/[^\s]+$/i.test(String(file.sourceUrl || ''))) {
       return { available: true, remote: true, target: '', url: String(file.sourceUrl) };
     }
     if (!file || !safeStoredName(file.storedName)) return { available: false, target: '', reason: 'INVALID_NAME' };
@@ -3629,14 +3633,14 @@ async function startSyncWatchServer(options = {}) {
     } catch (_) { return null; }
   }
   function mediaMetadataNeedsAnalysis(file) {
-    if (!file || file.category !== 'video' || file.sourceType === 'remote' || mediaIsHls(file)) return false;
+    if (!file || file.category !== 'video' || isVirtualMedia(file) || mediaIsHls(file)) return false;
     const metadata = file.metadata || {};
     return Number(metadata.analysisVersion) !== MEDIA_ANALYSIS_VERSION
       || !String(metadata.videoCodec || '').trim() || !String(metadata.pixelFormat || '').trim()
       || !(Number(metadata.width) > 0) || !(Number(metadata.height) > 0);
   }
   function mediaThumbnailAvailable(file) {
-    if (!file || file.category !== 'video' || file.sourceType === 'remote') return false;
+    if (!file || file.category !== 'video' || isVirtualMedia(file)) return false;
     const name = path.basename(String(file.thumbnailName || ''));
     if (!name || name !== String(file.thumbnailName || '')) return false;
     try {
@@ -3649,7 +3653,7 @@ async function startSyncWatchServer(options = {}) {
       || /mpegurl/i.test(String(file?.mimeType || ''));
   }
   function mediaThumbnailNeedsAnalysis(file) {
-    return Boolean(file && file.category === 'video' && file.sourceType !== 'remote' && !mediaIsHls(file) && !mediaThumbnailAvailable(file));
+    return Boolean(file && file.category === 'video' && !isVirtualMedia(file) && !mediaIsHls(file) && !mediaThumbnailAvailable(file));
   }
   function mediaNeedsCompatibility(file) {
     if (!file || file.category !== 'video') return false;
@@ -3678,7 +3682,7 @@ async function startSyncWatchServer(options = {}) {
       || averageBitrate > MEDIA_COMPATIBILITY_MAX_VIDEO_BITRATE + MEDIA_COMPATIBILITY_AUDIO_BITRATE;
   }
   function mediaCompatibilitySummary(file) {
-    if (file?.sourceType === 'remote') return { required: false, ready: true, status: 'native', progress: 100, remote: true };
+    if (isVirtualMedia(file)) return { required: false, ready: true, status: 'native', progress: 100, remote: true };
     const required = mediaNeedsCompatibility(file);
     if (!required) return { required: false, ready: true, status: 'native', progress: 100 };
     const fileName = compatibilityFileName(file);
@@ -4947,8 +4951,8 @@ async function startSyncWatchServer(options = {}) {
 
   function publicFile(file) {
     const compatibility = mediaCompatibilitySummary(file);
-    const remote = file?.sourceType === 'remote' && /^https:\/\/[^\s]+$/i.test(String(file.sourceUrl || ''));
-    const originalUrl = remote ? String(file.sourceUrl) : `/media/${encodeURIComponent(file.storedName)}`;
+    const remote = isVirtualMedia(file) && /^https:\/\/[^\s]+$/i.test(String(file.sourceUrl || ''));
+    const originalUrl = remote ? (file.sourceType === 'network' ? `/net-media/${encodeURIComponent(file.id)}` : String(file.sourceUrl)) : `/media/${encodeURIComponent(file.storedName)}`;
     const normalizedPath = cleanText(file.relativePath, 500).replace(/\\/g, '/').replace(/^\/+|\/+$/g, '');
     const collection = mediaCollectionName(file);
     return {
@@ -4957,7 +4961,7 @@ async function startSyncWatchServer(options = {}) {
       uploadedByName: state.accounts[file.uploadedBy]?.displayName || file.uploadedBy,
       roomId: file.roomId, relativePath: normalizedPath, collection, note: cleanText(file.note, 500),
       status: file.status, metadata: file.metadata || {}, subtitleVideoId: file.subtitleVideoId || '', compatibility,
-      sourceType: remote ? 'remote' : 'local', sourceUrl: remote ? String(file.sourceUrl) : '',
+      sourceType: remote ? file.sourceType : 'local', sourceUrl: remote ? String(file.sourceUrl) : '',
       url: !remote && compatibility.ready && compatibility.required ? `/compatible-media/${encodeURIComponent(compatibility.fileName)}` : originalUrl,
       originalUrl, downloadUrl: remote ? '' : `/api/files/${encodeURIComponent(file.id)}/download`,
       thumbnailUrl: mediaThumbnailAvailable(file) ? `/thumbnail/${encodeURIComponent(file.thumbnailName)}` : String(file.thumbnailUrl || ''),
@@ -5654,7 +5658,7 @@ async function startSyncWatchServer(options = {}) {
     // session token query fallback keeps tunneled/embedded playback working
     // when a reverse proxy drops the HttpOnly session cookie.  It is accepted
     // only for protected media paths, never for JSON APIs.
-    if (/^\/(?:media|compatible-media|host-media|thumbnail|avatar|chat-image)\//i.test(String(req.path || ''))) {
+    if (/^\/(?:media|compatible-media|net-media|host-media|thumbnail|avatar|chat-image)\//i.test(String(req.path || ''))) {
       const queryToken = String(req.query?.syncwatch_token || '').trim();
       if (/^[A-Za-z0-9_-]{32,}$/.test(queryToken)) return queryToken;
     }
@@ -6154,7 +6158,7 @@ async function startSyncWatchServer(options = {}) {
     cloned.roomId = targetRoomId;
     cloned.uploadedAt = new Date().toISOString();
     cloned.compatibility = cloned.compatibility && typeof cloned.compatibility === 'object' ? cloned.compatibility : {};
-    const remote = sourceFile.sourceType === 'remote' && /^https:\/\/[^\s]+$/i.test(String(sourceFile.sourceUrl || ''));
+    const remote = isVirtualMedia(sourceFile) && /^https:\/\/[^\s]+$/i.test(String(sourceFile.sourceUrl || ''));
     if (remote) {
       cloned.storedName = '';
     } else {
@@ -6857,6 +6861,7 @@ async function startSyncWatchServer(options = {}) {
     // Start every new client on source quality. Users may still choose and
     // retain smooth/auto locally, but proxy headers must not downgrade them.
     defaultPlaybackQuality: 'original', branding: normalizeBranding(state.admin.branding), uiCopy: normalizeUiCopy(state.admin.uiCopy), roomIdPolicy: normalizeRoomIdPolicy(state.admin.roomIdPolicy),
+    networkVideoProxy: networkVideoProxyEnabled,
     clientIp: normalizeIp(getRequestIp(req))
     });
   });
@@ -7002,6 +7007,16 @@ async function startSyncWatchServer(options = {}) {
   };
   app.get('/media/:storedName', requireSession, mediaRoute);
   app.head('/media/:storedName', requireSession, mediaRoute);
+
+  /* 网络视频：白名单 + 审批 + 主机代理转发（独立模块） */
+  const networkVideo = createNetworkVideo({
+    io, state, users, sessions, dataDir, persist, publicFile, emitFileToVisible, roomChannel,
+    currentRoomId, normalizeRoomId, cleanText, cleanUsername, normalizeRemoteVideoUrl,
+    normalizeOriginalName, permissionFor, canControl, isSuperAdmin, resolvePublicWebTarget,
+    probePublicWebPage, recordOperation, broadcastMediaMutation, emitRoomDirectoryChanged
+  });
+  networkVideo.installHttp(app, requireSession);
+  networkVideoProxyEnabled = true;
 
   const compatibleMediaRoute = (req, res) => {
     const name = path.basename(req.params.name);
@@ -8175,7 +8190,7 @@ async function startSyncWatchServer(options = {}) {
   app.get('/api/files/:id/download', requireSession, (req, res) => {
     const file = findFile(cleanText(req.params.id, 80));
     if (!file || !canSeeFile(req.syncWatchSession, file)) return res.status(404).json({ success: false, error: '文件不存在' });
-    if (file.sourceType === 'remote') return res.status(400).json({ success: false, code: 'REMOTE_SOURCE', error: '云端视频由对象存储直接播放，不经过服务器下载' });
+    if (isVirtualMedia(file)) return res.status(400).json({ success: false, code: 'REMOTE_SOURCE', error: '云端或网络视频由服务器代理播放，不提供下载' });
     const availability = mediaFileAvailability(file);
     if (!availability.available) return sendUnavailableMedia(res, file);
     return serveFileDownload(req, res, availability.target, file.originalName, file.mimeType);
@@ -8189,8 +8204,8 @@ async function startSyncWatchServer(options = {}) {
     const files = state.files.filter((file) => file.roomId === roomIdValue && file.status === 'approved').map((file) => ({
       id: file.id, originalName: file.originalName, category: file.category, mimeType: file.mimeType, size: file.size,
       collection: mediaCollectionName(file), duration: Math.max(0, Number(file.metadata?.duration) || 0),
-      playable: isPlayableFile(file), remote: file.sourceType === 'remote',
-      previewUrl: file.sourceType === 'remote' ? file.sourceUrl : `/host-media/${encodeURIComponent(roomIdValue)}/${encodeURIComponent(file.id)}${tokenQuery}`
+      playable: isPlayableFile(file), remote: isVirtualMedia(file),
+      previewUrl: isVirtualMedia(file) ? (file.sourceType === 'network' ? `/net-media/${encodeURIComponent(file.id)}${tokenQuery}` : file.sourceUrl) : `/host-media/${encodeURIComponent(roomIdValue)}/${encodeURIComponent(file.id)}${tokenQuery}`
     }));
     return res.json({ success: true, room: { id: room.id, name: room.name }, files });
   });
@@ -8199,7 +8214,7 @@ async function startSyncWatchServer(options = {}) {
     const roomIdValue = normalizeRoomId(req.params.roomId);
     const file = findFile(cleanText(req.params.fileId, 80));
     if (!roomIdValue || !file || file.roomId !== roomIdValue || file.status !== 'approved') return res.status(404).end();
-    if (file.sourceType === 'remote') return res.redirect(302, file.sourceUrl);
+    if (isVirtualMedia(file)) return file.sourceType === 'network' ? res.redirect(302, `/net-media/${encodeURIComponent(file.id)}?syncwatch_token=${encodeURIComponent(String(req.syncWatchToken || ''))}`) : res.redirect(302, file.sourceUrl);
     const availability = mediaFileAvailability(file);
     if (!availability.available) return sendUnavailableMedia(res, file);
     return serveMediaRange(req, res, availability.target, file.mimeType);
@@ -8356,7 +8371,7 @@ async function startSyncWatchServer(options = {}) {
     const roomId = currentRoomId();
     const username = req.syncWatchSession.username;
     const files = fileIds.map(findFile);
-    if (files.some((file) => !file || file.roomId !== roomId || file.category !== 'video' || file.sourceType === 'remote')) {
+    if (files.some((file) => !file || file.roomId !== roomId || file.category !== 'video' || isVirtualMedia(file))) {
       return res.status(400).json({ success: false, error: '只能为当前房间中的本地视频批量生成封面' });
     }
     const denied = files.find((file) => username !== file.uploadedBy && !canManageMediaLibrary(username, roomId));
@@ -9603,6 +9618,7 @@ async function startSyncWatchServer(options = {}) {
   }
 
   io.on('connection', (socket) => {
+    networkVideo.installSocket(socket, onSafe, socketUser);
     const clientIp = getSocketIp(socket);
     const defaultRoom = roomConfig(state.defaultRoomId);
     socket.emit('server-meta', {

@@ -1,821 +1,246 @@
 <!doctype html>
+<!-- SyncWatch 同步观影 · 前端 v6 完全重做
+     不引用、不继承、不复用任何历史前端文件；直接对接服务端 HTTP / Socket.IO 契约。
+     原项目版权所有 © 2026 xuan，Apache-2.0；本文件为全新衍生前端。 -->
 <html lang="zh-CN">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#111418">
-  <title>SyncWatch同步观影</title>
-  <script src="/js/first-paint-theme.js"></script>
-  <link rel="stylesheet" href="/css/style.css">
-  <link rel="stylesheet" href="/css/avatar-tools.css">
-  <link rel="stylesheet" href="/css/ai-workbench.css">
-  <link rel="stylesheet" href="/css/pro-max.css">
-  <link rel="stylesheet" href="/css/server-download-center.css">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#fffbfe">
+<meta name="color-scheme" content="light dark">
+<title>SyncWatch 同步观影</title>
+<link rel="stylesheet" href="/css/main.css">
 </head>
 <body>
-  <header class="topbar">
-    <div class="brand"><span class="brand-mark">▶</span><div><strong data-copy-key="topbar.appName">SyncWatch同步观影</strong><small>多人观影空间</small></div></div>
-    <button id="mobileMenuBtn" class="mobile-menu-button" type="button" aria-label="打开功能菜单" aria-expanded="false" aria-controls="topbarActions"><span aria-hidden="true">☰</span></button>
-    <div id="roomHeader" class="room-header is-hidden" title="双击顶部界面状态可切换主题">
-      <span><small data-copy-key="topbar.room">房间</small><strong id="headerRoomName">私人影院</strong></span>
-      <span class="header-online-stat" title="双击修改房间人数上限"><small data-copy-key="topbar.online">在线成员</small><strong class="header-online-value"><b id="headerOnline">0</b><i aria-hidden="true">/</i><b id="headerMax">8</b></strong></span>
-      <span><small>状态</small><strong id="headerStatus" class="healthy">同步正常</strong></span>
-      <span><small>界面</small><strong id="headerThemeStatus">00 原版界面</strong></span>
-      <span id="headerServerPortGroup" class="is-hidden"><small>服务端口</small><strong id="headerServerPort">--</strong></span>
-    </div>
-    <div id="topbarActions" class="topbar-actions">
-      <div class="topbar-scroll-actions" aria-label="房间功能">
-      <details class="topbar-menu" data-topbar-menu><summary class="topbar-menu-trigger" title="常用选项">选项</summary><div class="topbar-menu-panel">
-      <button id="aiWorkbenchBtn" class="ghost-button header-feature-button is-hidden" type="button" title="打开 AI 对话、生图与视频工作台"><span class="ai-button-mark" aria-hidden="true">AI</span><span class="button-label">AI聊天</span></button>
-      <button id="masterMuteBtn" class="ghost-button header-feature-button" type="button" title="一键静音当前客户端的全部声音" aria-pressed="false"><span aria-hidden="true">🔊</span><span class="button-label">全部静音</span></button>
-      <button id="conversionProgressBtn" class="ghost-button header-feature-button is-hidden" type="button" title="查看媒体处理进度"><span aria-hidden="true">↻</span><span class="button-label">处理进度</span></button>
-      <button id="webShareBtn" class="ghost-button header-feature-button is-hidden" type="button" title="打开网页并共享"><span aria-hidden="true">▣</span><span class="button-label">网页共享</span></button>
-      <button id="noticeCenterBtn" class="ghost-button header-feature-button is-hidden" type="button" title="发送屏幕公告与管理权限"><span aria-hidden="true">!</span><span class="button-label">通知与权限</span></button>
-      <button id="conciseModeBtn" class="ghost-button header-feature-button" type="button" title="只保留核心观影功能" aria-pressed="false"><span aria-hidden="true">□</span><span class="button-label">简洁模式</span></button>
-      <button id="shortcutSettingsBtn" class="ghost-button header-feature-button" type="button" title="查看和设置观影快捷键"><span aria-hidden="true">⌨</span><span class="button-label">快捷键</span></button>
-      <button id="themeBtn" class="ghost-button header-feature-button topbar-context-action" type="button" title="切换界面风格"><span aria-hidden="true">◐</span><span class="button-label">界面风格</span></button>
-      <button id="adminContactBtn" class="ghost-button header-feature-button topbar-context-action" type="button" title="联系服务器管理员"><span aria-hidden="true">☎</span><span class="button-label">联系管理员</span></button>
-      <button id="copyrightBtn" class="ghost-button header-feature-button topbar-context-action" type="button" title="关于 SyncWatch同步观影"><span aria-hidden="true">ⓘ</span><span class="button-label">关于</span></button>
-      </div></details>
-      <details class="topbar-menu" data-topbar-menu><summary class="topbar-menu-trigger" title="房间操作">房间操作</summary><div class="topbar-menu-panel">
-      <button id="quickDissolveRoomBtn" class="danger-button header-feature-button is-hidden" type="button" title="解散当前房间"><span aria-hidden="true">×</span><span class="button-label">解散房间</span></button>
-      <button id="newRoomBtn" class="ghost-button header-feature-button is-hidden" type="button" title="新建房间"><span aria-hidden="true">＋</span><span class="button-label">新建房间</span></button>
-      <button id="switchRoomBtn" class="ghost-button header-feature-button is-hidden" type="button" title="更换房间"><span aria-hidden="true">⇄</span><span class="button-label">更换房间</span></button>
-      <button id="copyAddressBtn" class="link-button share-link-button header-feature-button" type="button" title="分享当前房间"><span aria-hidden="true">↗</span><span class="button-label">分享房间</span></button>
-      <button id="roomActionsMyRoomsBtn" class="ghost-button header-feature-button is-hidden" type="button" title="打开我的房间"><span aria-hidden="true">▦</span><span class="button-label">我的房间</span></button>
-      <button id="roomActionsRoomSettingsBtn" class="ghost-button header-feature-button is-hidden" type="button" title="打开当前房间设置"><span aria-hidden="true">⚙</span><span class="button-label">房间设置</span></button>
-      <button id="lanScanBtn" class="ghost-button header-feature-button" type="button" title="扫描所有公开房间"><svg class="header-line-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="10.5" cy="10.5" r="6.25"></circle><path d="m15.2 15.2 4.3 4.3"></path></svg><span class="button-label">扫描房间</span></button>
-      </div></details>
-      <button id="serverEndpointBadge" class="server-endpoint-badge is-hidden" type="button" role="status" aria-live="polite" title="双击查看局域网服务详情"><i aria-hidden="true"></i><span><small>局域网服务</small><strong id="serverEndpointAddress">--</strong></span><b id="serverEndpointState">检测中</b></button>
+<svg class="sprite" aria-hidden="true"><defs>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="m7 4 13 8-13 8z" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-volume" viewBox="0 0 24 24"><path d="M11 5 6 9H2v6h4l5 4zM15.5 8.5a5 5 0 0 1 0 7M18 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-volume-1" viewBox="0 0 24 24"><path d="M11 5 6 9H2v6h4l5 4zM15.5 8.5a5 5 0 0 1 0 7" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-volume-x" viewBox="0 0 24 24"><path d="M11 5 6 9H2v6h4l5 4zM16 9l5 5M21 9l-5 5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-maximize" viewBox="0 0 24 24"><path d="M8 3H3v5M16 3h5v5M8 21H3v-5M16 21h5v-5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-minimize" viewBox="0 0 24 24"><path d="M3 8h5V3M21 8h-5V3M3 16h5v5M21 16h-5v5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-web-full" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/><path d="M2 9h20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-pip" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/><rect x="12" y="11" width="8" height="6" rx="1" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-settings" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 12h3M11 12h9M4 17h7M15 17h5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="15" cy="7" r="2.1" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="9" cy="12" r="2.1" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="13" cy="17" r="2.1" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-danmaku-on" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/><path d="M6 9h7M6 13h4M15 13h3M8 22l4-4 4 4" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-danmaku-off" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/><path d="M6 9h7M3 3l18 18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/><path d="M8 10V7a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-unlock" viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/><path d="M8 10V7a4 4 0 0 1 7.5-2" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-film" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="18" rx="2" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/><path d="M7 3v18M17 3v18M2 8h5M2 16h5M17 8h5M17 16h5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-users" viewBox="0 0 24 24"><path d="M16 20v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/><circle cx="9" cy="7" r="4" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/><path d="M22 20v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12" cy="7" r="4" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-message" viewBox="0 0 24 24"><path d="M21 11.5a8.4 8.4 0 0 1-9 8 9.5 9.5 0 0 1-4-.9L3 21l1.9-4.5A8.4 8.4 0 0 1 4 11.5a8.5 8.5 0 0 1 9-8 8.4 8.4 0 0 1 8 8z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-megaphone" viewBox="0 0 24 24"><path d="M3 11v2a1 1 0 0 0 1 1h3l9 5V5L7 10H4a1 1 0 0 0-1 1zM19 9a4 4 0 0 1 0 6" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-file" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/><path d="M14 2v6h6" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/><circle cx="8.5" cy="8.5" r="1.5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/><path d="m21 15-5-5L5 21" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-smile" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/><path d="M8 14s1.5 2 4 2 4-2 4-2M9 9h.01M15 9h.01" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-send" viewBox="0 0 24 24"><path d="m22 2-7 20-4-9-9-4zM22 2 11 13" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m20 6-11 11-5-5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-chevron-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-chevron-left" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/><rect x="14" y="3" width="7" height="7" rx="1" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/><rect x="3" y="14" width="7" height="7" rx="1" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/><rect x="14" y="14" width="7" height="7" rx="1" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-palette" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18h1.5a2 2 0 0 0 1.5-3.3 2 2 0 0 1 1.5-3.3H19a2 2 0 0 0 2-2 9 9 0 0 0-9-9z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/><circle cx="7.5" cy="11" r="1" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/><circle cx="10" cy="7" r="1" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/><circle cx="15" cy="8" r="1" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/><path d="M2 12h20M12 2a15 15 0 0 1 0 20 15 15 0 0 1 0-20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 16V3M7 8l5-5 5 5M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v13M7 11l5 5 5-5M4 19h16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14M10 11v6M14 11v6" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/><path d="m20 20-4-4" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 6M20 4v7h-7" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 16v-4M12 8h.01" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3 2 20h20z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 9v5M12 17h.01" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 6v6l4 2" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-skip-back" viewBox="0 0 24 24"><path d="m11 12 8-6v12zM5 6v12" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-skip-forward" viewBox="0 0 24 24"><path d="m13 12-8-6v12zM19 6v12" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-2 2M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l2-2" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-monitor" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/><path d="M8 21h8M12 17v4" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-headphones" viewBox="0 0 24 24"><path d="M3 14v-2a9 9 0 0 1 18 0v2M3 14h4v6H5a2 2 0 0 1-2-2zM21 14h-4v6h2a2 2 0 0 0 2-2z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="12" rx="3" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4M8 22h8" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 8-3 9h18c0-1-3-2-3-9M10 21h4" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-quality" viewBox="0 0 24 24"><path d="M3 6h18M3 12h12M3 18h6M18 12l3 3-3 3" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-speed" viewBox="0 0 24 24"><path d="M12 20a8 8 0 1 1 8-8M12 12l5-5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12" cy="12" r="2" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12" cy="12" r="1" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/><circle cx="19" cy="12" r="1" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-loading" viewBox="0 0 24 24"><path d="M12 2a10 10 0 0 1 10 10" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-sparkles" viewBox="0 0 24 24"><path d="m12 3 1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 17l.8 2.2L22 20l-2.2.8L19 23l-.8-2.2L16 20l2.2-.8z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+</defs></svg>
+
+<!-- ============ 登录 / 主页 ============ -->
+<section id="authView" class="auth-view">
+  <div class="auth-art" aria-hidden="true">
+    <div class="art-orbit"><span></span><span></span><span></span></div>
+    <div class="art-copy"><p class="eyebrow">SyncWatch · 局域网同步观影</p><h1>同一帧，<br>共此刻。</h1><p>房主持有片源，成员无需文件。播放、暂停、进度、倍速与弹幕，全部实时同步。</p></div>
+  </div>
+  <div class="auth-card">
+    <div class="auth-head"><div class="brand-mark"><svg class="ic"><use href="#i-film"/></svg></div><div><strong>SyncWatch 同步观影</strong><small id="authServerMeta">正在连接服务器…</small></div></div>
+    <div class="auth-tabs" role="tablist"><button class="tab active" data-auth-tab="login" type="button">登录</button><button class="tab" data-auth-tab="register" type="button">注册账号</button></div>
+    <form id="loginForm" class="auth-form" novalidate>
+      <label>账号或邮箱<input id="loginUser" autocomplete="username" placeholder="请输入账号或已绑定邮箱"></label>
+      <label>密码<span class="pw-wrap"><input id="loginPass" type="password" autocomplete="current-password" placeholder="请输入密码"><button id="pwToggle" class="pw-toggle" type="button">显示</button></span></label>
+      <div class="auth-row">
+        <label>房间号（必填）<input id="loginRoom" maxlength="32" autocomplete="off" placeholder="例如 MOVIE88"></label>
+        <label>房间密码（选填）<input id="loginRoomPass" type="password" maxlength="72" placeholder="没有可留空"></label>
       </div>
-      <div class="topbar-fixed-actions" aria-label="连接与账户">
-      <button id="serverSettingsLoginBtn" class="ghost-button header-feature-button topbar-context-action is-hidden" type="button" title="服务器设置" data-copy-key="topbar.serverSettings"><span aria-hidden="true">⚙</span><span class="button-label">服务器设置</span></button>
-      <details class="topbar-menu" data-topbar-menu><summary class="topbar-menu-trigger" title="设置">设置</summary><div class="topbar-menu-panel">
-      <button id="adminProfileBtn" class="ghost-button header-feature-button topbar-context-action is-hidden" type="button" title="设置管理员个人资料"><span aria-hidden="true">♙</span><span class="button-label">管理员资料</span></button>
-      <button id="checkUpdateBtn" class="ghost-button header-feature-button topbar-context-action" type="button" title="检查 SyncWatch 更新"><span aria-hidden="true">↻</span><span class="button-label">检查更新</span></button>
-      <button id="downloadCenterBtn" class="ghost-button header-feature-button topbar-context-action" type="button" title="打开下载中心" data-copy-key="topbar.download"><span aria-hidden="true">⇩</span><span class="button-label">下载中心</span></button>
-      </div></details>
-      <span id="connectionBadge" class="status-badge offline"><i></i><span>正在连接</span></span>
-      <button id="guestConvertBtn" class="guest-convert-button is-hidden" type="button" title="把当前游客资料、房间与记录迁移到正式账号"><span aria-hidden="true">↗</span><span>转为正式成员</span></button>
-      <button id="accountMenuBtn" class="account-button is-hidden" type="button" aria-expanded="false" aria-controls="accountDropdown"><span id="accountAvatar">👤</span><span><b id="accountName">用户</b><small>🟢 在线</small></span><i>⌄</i></button>
-      <div id="accountDropdown" class="account-dropdown is-hidden" role="group" aria-label="账户操作"><button data-account-page="home" type="button">我的资料</button><button data-account-page="room" type="button">我的房间</button><button id="accountRoomSettingsBtn" type="button">房间设置</button><button data-account-page="media" type="button">我的影片</button><button data-account-page="history" type="button">观影记录</button><button data-account-page="devices" type="button">设备管理</button><button data-account-page="security" data-account-focus="password" type="button">修改密码</button><button id="downloadClientMainBtn" class="is-hidden" type="button">下载 Windows 客户端</button><button id="androidApkBtn" class="is-hidden" type="button">下载安卓客户端</button><button id="operationHistoryBtn" class="is-hidden" type="button">操作历史</button><button id="chatManageBtn" class="is-hidden" type="button">聊天记录管理</button><button id="managementHubBtn" class="is-hidden" type="button" data-copy-key="topbar.management">管理中心</button><button id="logoutKeepCredentialsBtn" type="button" data-copy-key="topbar.logoutKeepCredentials">退出登录，保留账号密码</button><button id="logoutBtn" type="button" data-copy-key="topbar.logout">退出登录</button></div>
-      </div>
+      <label>当前服务器在线房间<select id="onlineRoomSelect"><option value="">正在读取在线房间…</option></select></label>
+      <p id="loginHint" class="hint" role="status">输入房间号后即可进入</p>
+      <label id="accessGroup" class="is-hidden">房间访问密码<input id="loginAccess" type="password" placeholder="管理员设置的访问密码"></label>
+      <button class="btn primary full" type="submit">登录并进入房间</button>
+      <button id="guestBtn" class="btn toned full" type="button">游客模式 · 免注册</button>
+      <div class="auth-row"><button id="createRoomBtn" class="btn text" type="button">＋ 新建房间</button><button id="refreshRoomsBtn" class="btn text" type="button">刷新房间列表</button></div>
+      <label class="check"><input id="autoLogin" type="checkbox" checked> 自动登录</label>
+    </form>
+    <form id="registerForm" class="auth-form is-hidden" novalidate>
+      <label>新账号<input id="regUser" autocomplete="username" placeholder="字符类型和长度不限"></label>
+      <label>设置密码<input id="regPass" type="password" autocomplete="new-password" placeholder="请设置密码"></label>
+      <label>确认密码<input id="regPass2" type="password" autocomplete="new-password" placeholder="再次输入密码"></label>
+      <label>邮箱（选填）<input id="regEmail" type="email" placeholder="填写后需完成验证码校验"></label>
+      <div id="regCodeRow" class="auth-row is-hidden"><label>邮箱验证码<input id="regCode" inputmode="numeric" maxlength="6" placeholder="6 位验证码"></label><button id="sendCodeBtn" class="btn toned" type="button">发送验证码</button></div>
+      <button class="btn primary full" type="submit">创建账号并进入</button>
+      <button id="backLoginBtn" class="btn text" type="button">已有账号？返回登录</button>
+    </form>
+    <p class="auth-foot">版本 v2.4.4 · 版权所有 © xuan，Apache-2.0</p>
+  </div>
+</section>
+
+<!-- ============ 主界面 ============ -->
+<section id="appView" class="app-view is-hidden">
+  <header class="appbar">
+    <div class="brand"><div class="brand-mark"><svg class="ic"><use href="#i-film"/></svg></div><strong>SyncWatch</strong></div>
+    <div class="appbar-room"><span><small>当前房间</small><strong id="roomName">—</strong></span><span class="chip" id="roomCode">------</span></div>
+    <div class="appbar-spacer"></div>
+    <div class="appbar-actions">
+      <button id="notifBtn" class="icon-btn" type="button" title="通知中心" aria-label="通知中心"><svg class="ic"><use href="#i-bell"/></svg><i id="notifBadge" class="badge is-hidden"></i></button>
+      <button id="themeBtn" class="icon-btn" type="button" title="界面风格"><svg class="ic"><use href="#i-palette"/></svg></button>
+      <button id="roomManageBtn" class="icon-btn" type="button" title="管理面板"><svg class="ic"><use href="#i-settings"/></svg></button>
+      <button id="noticeBtn" class="icon-btn" type="button" title="发送屏幕公告"><svg class="ic"><use href="#i-megaphone"/></svg></button>
+      <button id="moreBtn" class="icon-btn" type="button" title="更多"><svg class="ic"><use href="#i-more"/></svg></button>
+      <button id="logoutBtn" class="btn toned" type="button">退出</button>
     </div>
-    <button id="mobileMenuBackdrop" class="mobile-menu-backdrop" type="button" aria-label="关闭功能菜单" tabindex="-1"></button>
+    <button id="mobileMenuBtn" class="icon-btn mobile-menu-btn" type="button" title="菜单"><svg class="ic"><use href="#i-menu"/></svg></button>
   </header>
 
-  <div id="uploadProgress" class="progress-wrap global-upload-progress is-hidden" role="status" aria-live="polite">
-    <div class="global-upload-heading"><strong id="uploadProgressTitle">文件上传任务</strong><span><small>切换页面或收起片库不会中断</small><button id="backgroundUploadBtn" class="text-button" type="button" aria-expanded="true">后台处理</button></span></div>
-    <div class="progress-track"><span id="uploadProgressBar"></span></div>
-    <div class="progress-meta"><small id="uploadProgressText">正在上传 0%</small><button id="cancelUploadBtn" class="danger-text-button" type="button">中止上传</button></div>
-  </div>
-  <section id="tunnelProgress" class="tunnel-progress is-hidden" role="status" aria-live="polite" aria-atomic="true">
-    <div class="tunnel-progress-heading"><div><strong id="tunnelProgressTitle">开启临时公网访问</strong><small id="tunnelProgressPhase">准备中…</small></div><button id="closeTunnelProgressBtn" class="icon-button" type="button" title="仅关闭提示，公网任务仍在后台继续" aria-label="关闭公网启动进度提示">×</button></div>
-    <progress id="tunnelProgressBar" max="5" value="1"></progress>
-    <div class="tunnel-progress-meta"><span id="tunnelProgressStep">1/5</span><span id="tunnelProgressTime">已用 0 秒 · 预计剩余 --</span></div>
-    <details><summary>处理详细状态</summary><p id="tunnelProgressDetail">正在准备 cloudflared。</p></details>
-  </section>
-  <aside id="persistentRequestCenter" class="persistent-request-center is-hidden" aria-live="polite" aria-label="待处理申请"></aside>
+  <div class="workspace">
+    <!-- 片库 -->
+    <aside class="panel panel-left" id="libraryPanel">
+      <div class="panel-head"><div><p class="eyebrow">我的影院</p><h2>影片库</h2></div><span class="count" id="fileCount">0</span></div>
+      <div class="panel-tabs"><button class="tab active" data-lib-tab="library" type="button">影片</button><button class="tab" data-lib-tab="queue" type="button">播放队列</button></div>
+      <label class="upload-btn"><svg class="ic"><use href="#i-upload"/></svg><span><strong>上传影片 / 音频 / 字幕</strong><small>房主持有片源，成员无需文件</small></span><input id="fileInput" type="file" multiple hidden></label>
+      <button id="netVideoBtn" class="btn toned net-video-btn" type="button"><svg class="ic"><use href="#i-globe"/></svg>添加网络视频</button>
+      <div id="uploadProgress" class="upload-progress is-hidden"><span id="uploadLabel">正在上传…</span><progress id="uploadBar" value="0" max="100"></progress></div>
+      <label class="search"><svg class="ic"><use href="#i-search"/></svg><input id="fileSearch" type="search" placeholder="搜索文件名"></label>
+      <div id="fileList" class="scroller cards"></div>
+      <div id="queueList" class="scroller cards is-hidden"></div>
+      <div class="queue-bar"><label class="mini-select">播放模式<select id="queueMode"><option value="autoplay">顺序播放</option><option value="list">列表循环</option><option value="single">单曲循环</option><option value="reverse">倒序循环</option></select></label><button id="clearPlaybackBtn" class="btn text" type="button">清空画面</button></div>
+    </aside>
 
-  <div id="downloadCenterModal" class="modal is-hidden" role="dialog" aria-modal="true" aria-labelledby="downloadCenterTitle"><div class="modal-card download-center-card"><button id="closeDownloadCenterBtn" class="modal-close" type="button" aria-label="关闭下载中心">×</button><div class="settings-title download-center-heading"><div><p class="eyebrow">SyncWatch同步观影 · v2.4.4</p><h2 id="downloadCenterTitle">下载和更新</h2><p><strong>客户端</strong>用来加入别人已经开的房间；<strong>服务器</strong>用来自己开房并保存账号、房间和影片。Windows 运行包已经带好需要的环境，一般不用另外安装 Node.js。</p></div><div class="download-center-actions"><button id="checkDownloadUpdateBtn" class="primary-button" type="button">检查更新</button><button id="openGithubProjectBtn" class="secondary-button" type="button">项目主页</button><button id="openGithubLatestBtn" class="secondary-button" type="button">打开下载页</button></div></div><p id="downloadUpdateStatus" class="setting-status" role="status" aria-live="polite">当前应用版本 v2.4.4；点击按钮查看有没有新版本。</p><div class="download-center-table-wrap"><table class="download-center-table"><thead><tr><th>下载文件</th><th>版本</th><th>适合谁</th><th>简单说明</th></tr></thead><tbody>
-    <tr><td><span class="download-role-badge download-role-client">客户端</span><a href="https://github.com/xuange6610/SyncWatch/releases/download/v2.4.4/SyncWatch-Experience-Client-Portable-v2.4.4-x64.exe" target="_blank" rel="noopener noreferrer">SyncWatch-Experience-Client-Portable-v2.4.4-x64.exe</a></td><td>体验版</td><td>Windows 普通成员</td><td>连接已有服务器，不在本机启动服务端</td></tr>
-    <tr class="download-recommended"><td><span class="download-role-badge download-role-server">服务器</span><span class="download-recommended-badge">推荐</span><a href="https://github.com/xuange6610/SyncWatch/releases/download/v2.4.4/SyncWatch-v2.4.4-Full-Offline-Portable-x64.exe" target="_blank" rel="noopener noreferrer">SyncWatch-v2.4.4-Full-Offline-Portable-x64.exe</a></td><td>完整版</td><td>Windows 房主</td><td>下载后直接双击，功能齐全，不用安装</td></tr>
-    <tr><td><span class="download-role-badge download-role-client">客户端</span><a href="https://github.com/xuange6610/SyncWatch/releases/download/v2.4.4/SyncWatch-Android-v2.4.4-universal.apk" target="_blank" rel="noopener noreferrer">SyncWatch-Android-v2.4.4-universal.apk</a></td><td>Android</td><td>手机用户</td><td>手机加入房间，也能在支持的设备上开房</td></tr>
-    <tr><td><span class="download-role-badge download-role-server">服务器工具</span><a href="https://github.com/xuange6610/SyncWatch/releases/download/v2.4.4/cloudflared-windows-x64-installer.msi" target="_blank" rel="noopener noreferrer">cloudflared Windows x64 MSI</a> / <a href="https://github.com/xuange6610/SyncWatch/releases/download/v2.4.4/cloudflared-windows-x86-installer.msi" target="_blank" rel="noopener noreferrer">x86 MSI</a></td><td>公网工具</td><td>需要手动开公网地址的 Windows 用户</td><td>安装后按教程开启临时公网链接</td></tr>
-    <tr><td><span class="download-role-badge download-role-server">服务器环境</span><a href="https://github.com/xuange6610/SyncWatch/releases/download/v2.4.4/node-v24.19.0-x64.msi" target="_blank" rel="noopener noreferrer">Node.js Windows x64 MSI</a> / <a href="https://github.com/xuange6610/SyncWatch/releases/download/v2.4.4/node-v24.19.0-arm64.msi" target="_blank" rel="noopener noreferrer">Windows ARM64 MSI</a></td><td>开发环境</td><td>开发者或独立服务器用户</td><td>只在自己装源码时需要，普通用户不用装</td></tr>
-  </tbody></table></div></div></div>
-
-  <div id="serverEndpointDetailsModal" class="modal is-hidden" role="dialog" aria-modal="true" aria-labelledby="serverEndpointDetailsTitle"><div class="modal-card server-endpoint-details-card"><button id="closeServerEndpointDetailsBtn" class="modal-close" type="button" aria-label="关闭局域网服务详情">×</button><p class="eyebrow">服务器连接</p><h2 id="serverEndpointDetailsTitle">局域网服务详情</h2><dl class="server-endpoint-details-list"><div><dt>服务地址</dt><dd id="serverEndpointDetailsAddress">--</dd></div><div><dt>开放状态</dt><dd id="serverEndpointDetailsState">检测中</dd></div><div><dt>使用说明</dt><dd id="serverEndpointDetailsHint">同一 Wi-Fi 下的成员可用此地址打开登录页。</dd></div></dl><div class="server-endpoint-details-actions"><button id="copyServerEndpointDetailsBtn" class="primary-button" type="button">复制地址</button><button id="openServerEndpointDetailsBtn" class="secondary-button" type="button">打开登录页</button></div></div></div>
-
-  <main>
-    <section id="loginPage" class="login-page">
-      <video id="loginBackgroundVideo" class="login-background-video is-hidden" muted loop playsinline preload="metadata" aria-hidden="true"></video>
-      <div class="login-visual" aria-hidden="true">
-        <div id="loginCubeScene" class="login-cube-scene">
-          <canvas id="loginCubeModel" class="login-cube-model" aria-hidden="true"></canvas>
-          <div id="loginCube" class="login-cube">
-            <section class="login-cube-face login-cube-front" data-login-cube-face="front"><i class="sync-scan-line"></i><span class="login-cube-face-icon">🎬</span><strong class="login-cube-face-title">同一帧，共此刻</strong><small class="login-cube-face-text">局域网 / 公网 · 智能同步 · SyncWatch同步观影 为您带来极致的观影体验</small><div class="sync-frame-meter"><b></b><b></b><b></b><b></b><b></b></div></section>
-            <section class="login-cube-face login-cube-back" data-login-cube-face="back"><span class="login-cube-face-icon">📺</span><strong class="login-cube-face-title">稳定同步</strong><small class="login-cube-face-text">播放、暂停、进度与倍速保持一致</small></section>
-            <section class="login-cube-face login-cube-right" data-login-cube-face="right"><span class="login-cube-face-icon">💬</span><strong class="login-cube-face-title">一起交流</strong><small class="login-cube-face-text">聊天、私聊、弹幕与表情实时送达</small></section>
-            <section class="login-cube-face login-cube-left" data-login-cube-face="left"><span class="login-cube-face-icon">🎙️</span><strong class="login-cube-face-title">实时语音</strong><small class="login-cube-face-text">观影时也能自然地说说话</small></section>
-            <section class="login-cube-face login-cube-top" data-login-cube-face="top"><span class="login-cube-face-icon">☁️</span><strong class="login-cube-face-title">多端连接</strong><small class="login-cube-face-text">电脑、网页与手机保持同步</small></section>
-            <section class="login-cube-face login-cube-bottom" data-login-cube-face="bottom"><span class="login-cube-face-icon">✨</span><strong class="login-cube-face-title">SyncWatch同步观影</strong><small class="login-cube-face-text">多端设备，随时连接</small></section>
-          </div>
-        </div>
+    <!-- 观影区 -->
+    <main class="stage-col">
+      <div class="status-row" id="statusRow">
+        <div><svg class="ic"><use href="#i-film"/></svg><span><small>当前播放</small><strong id="stNow">未选择影片</strong></span></div>
+        <div><svg class="ic"><use href="#i-users"/></svg><span><small>在线成员</small><strong id="stUsers">0 人</strong></span></div>
+        <div><svg class="ic"><use href="#i-clock"/></svg><span><small>同步状态</small><strong id="stSync">等待播放</strong></span></div>
+        <div><svg class="ic"><use href="#i-speed"/></svg><span><small>本机延迟</small><strong id="stPing">--</strong></span></div>
       </div>
-      <section id="loginMusicNowPlaying" class="login-now-playing is-hidden" aria-label="登录页背景音乐" aria-live="polite">
-        <button id="loginMusicPlayPauseBtn" class="login-music-icon-button login-music-play-button" type="button" title="暂停背景音乐" aria-label="暂停背景音乐" aria-pressed="true">
-          <svg class="login-music-state-icon login-music-play-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m6 3 14 9-14 9z"></path></svg>
-          <svg class="login-music-state-icon login-music-pause-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 5v14M16 5v14"></path></svg>
-        </button>
-        <button id="loginMusicProgressShell" class="login-now-playing-summary" type="button" aria-expanded="false" aria-controls="loginMusicProgressPopover">
-          <span class="login-now-playing-pulse" aria-hidden="true"><i></i><i></i><i></i></span>
-          <span><small>正在播放</small><strong id="loginMusicNowPlayingTitle">背景音乐</strong></span>
-          <span aria-hidden="true">⌃</span>
-        </button>
-        <button id="loginMusicMuteBtn" class="login-music-icon-button" type="button" title="静音背景音乐" aria-label="静音背景音乐" aria-pressed="false">
-          <svg class="login-music-state-icon login-music-volume-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M11 5 6 9H2v6h4l5 4zM15.5 8.5a5 5 0 0 1 0 7M18 6a8.5 8.5 0 0 1 0 12"></path></svg>
-          <svg class="login-music-state-icon login-music-muted-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M11 5 6 9H2v6h4l5 4zM16 9l5 5M21 9l-5 5"></path></svg>
-        </button>
-        <div id="loginMusicProgressPopover" class="login-music-progress-popover">
-          <div class="login-music-track-picker"><button id="loginMusicPreviousBtn" class="login-music-nav-button" type="button" aria-label="上一首" title="上一首">上一首</button><select id="loginMusicTrackSelect" aria-label="选择登录背景音乐"><option value="">当前曲目</option></select><button id="loginMusicNextBtn" class="login-music-nav-button" type="button" aria-label="下一首" title="下一首">下一首</button></div>
-          <input id="loginMusicProgress" type="range" min="0" max="0" step="0.1" value="0" aria-label="拖动登录音乐播放进度">
-          <output id="loginMusicTime" for="loginMusicProgress">0:00 / 0:00</output>
-          <label class="login-music-volume-control"><span>音量</span><input id="loginMusicClientVolume" type="range" min="0" max="1" step="0.01" value="0.3" aria-label="登录背景音乐音量"><output id="loginMusicClientVolumeText" for="loginMusicClientVolume">30%</output></label>
+      <div id="roomMarquee" class="marquee is-hidden"><svg class="ic"><use href="#i-megaphone"/></svg><span id="marqueeText"></span></div>
+
+      <!-- 类 B 站播放器 -->
+      <div id="stage" class="stage">
+        <video id="video" class="media is-hidden" playsinline preload="metadata"></video>
+        <img id="imageView" class="media is-hidden" alt="图片预览">
+        <iframe id="docView" class="media is-hidden" title="文档预览"></iframe>
+        <pre id="textView" class="media text-media is-hidden"></pre>
+        <video id="shareVideo" class="share-video is-hidden" autoplay muted playsinline></video>
+        <img id="shareFrame" class="share-frame is-hidden" alt="共享画面">
+        <div id="emptyStage" class="empty-stage"><svg class="ic"><use href="#i-film"/></svg><strong>还没有选择影片</strong><small>从左侧影片库选择文件，所有成员会看到同一播放状态</small></div>
+        <div id="danmakuLayer" class="danmaku-layer"></div>
+        <div class="bili-ui" id="biliUI">
+          <div class="bili-mask top"></div><div class="bili-mask bottom"></div>
+          <div class="bili-top"><svg class="ic"><use href="#i-film"/></svg><strong id="biliTitle">未选择影片</strong><span class="bili-meta"><span id="biliOnline">0 人</span><span id="biliState">等待播放</span></span><div class="top-actions" id="topActions"></div></div>
+          <div class="center-controls" id="centerControls"><button id="centerPlay" class="center-play" type="button" aria-label="播放"><svg class="ic"><use href="#i-play"/></svg></button></div>
+          <div id="spinner" class="spinner is-hidden"><svg class="ic"><use href="#i-loading"/></svg></div>
+          <div id="gestureTip" class="gesture-tip"></div>
+          <div class="bili-controls" id="biliControls">
+            <div class="progress-row" id="progressRow"><div class="track"><div class="track-buffer"></div><div class="track-played" id="trackPlayed"><i></i></div><input id="seek" type="range" min="0" max="0" step="0.1" value="0" aria-label="拖动播放进度"></div><span id="progressTip" class="progress-tip">00:00</span></div>
+            <div class="control-row" id="controlRow">
+              <div class="control-left">
+                <button id="playBtn" class="pbtn" type="button" title="播放/暂停（空格）"><svg class="ic"><use href="#i-play"/></svg></button>
+                <button id="back10" class="pbtn" type="button" title="快退 10 秒"><svg class="ic"><use href="#i-skip-back"/></svg></button>
+                <button id="fwd10" class="pbtn" type="button" title="快进 10 秒"><svg class="ic"><use href="#i-skip-forward"/></svg></button>
+                <span class="time"><b id="curTime">00:00</b><i>/</i><b id="durTime">00:00</b></span>
+              </div>
+              <div class="control-right">
+                <button id="danmakuBtn" class="pbtn" type="button" title="弹幕开关（D）" aria-pressed="true"><svg class="ic"><use href="#i-danmaku-on"/></svg></button>
+                <div class="vol-wrap" id="volWrap"><button id="muteBtn" class="pbtn" type="button" title="静音（M）"><svg class="ic"><use href="#i-volume"/></svg></button><div class="vol-pop"><output id="volValue">100</output><input id="volSlider" type="range" min="0" max="1" step="0.01" value="1" aria-label="音量"></div></div>
+                <button id="rateBtn" class="tbtn" type="button">1.0x</button>
+                <button id="qualityBtn" class="tbtn" type="button">原画</button>
+                <button id="settingsBtn" class="pbtn" type="button" title="播放设置"><svg class="ic"><use href="#i-settings"/></svg></button>
+                <button id="pipBtn" class="pbtn" type="button" title="画中画"><svg class="ic"><use href="#i-pip"/></svg></button>
+                <button id="webFullBtn" class="pbtn" type="button" title="网页全屏"><svg class="ic"><use href="#i-web-full"/></svg></button>
+                <button id="lockBtn" class="pbtn" type="button" title="锁定画面（L）"><svg class="ic"><use href="#i-unlock"/></svg></button>
+                <button id="playerMoreBtn" class="pbtn more-btn is-hidden" type="button" title="更多控制" aria-label="更多控制"><svg class="ic"><use href="#i-more"/></svg></button>
+                <button id="fullBtn" class="pbtn full-btn" type="button" title="全屏（F）"><svg class="ic"><use href="#i-maximize"/></svg></button>
+              </div>
+            </div>
+            <div class="send-row"><select id="sendMode" class="send-mode"><option value="danmaku">弹幕</option><option value="public">聊天</option><option value="private">私聊</option></select><select id="sendTo" class="send-to is-hidden"></select><div class="send-field"><input id="sendInput" maxlength="300" placeholder="发个友善的弹幕见证当下"><button id="sendBtn" class="send-btn" type="button"><svg class="ic"><use href="#i-send"/></svg></button></div></div>
+          </div>
+          <div id="rateMenu" class="menu"></div><div id="qualityMenu" class="menu"></div>
+          <div id="moreMenu" class="menu more-menu"></div>
+          <div id="settingsMenu" class="menu settings-menu"><div class="menu-title">播放设置</div><label>弹幕不透明度<input id="dmOpacity" type="range" min="20" max="100" step="5" value="100"></label><label>弹幕显示区域<select id="dmArea"><option value="full">全屏</option><option value="top">顶部</option><option value="bottom">底部</option></select></label><p class="menu-foot">空格 播放/暂停 · ←→ 快退快进 · F 全屏 · D 弹幕 · M 静音 · L 锁定</p></div>
         </div>
+        <div id="syncBadge" class="sync-badge is-hidden">正在同步…</div>
+        <button id="fullLockBtn" class="full-lock" type="button" aria-label="锁定全屏画面"><svg class="ic"><use href="#i-unlock"/></svg></button>
+      </div>
+
+      <!-- 非全屏时的弹幕/聊天发送停靠区（在播放器外） -->
+      <div id="sendDock" class="send-dock"></div>
+
+      <!-- 工具条 -->
+      <div class="tool-row" id="toolRow">
+        <button id="requestControlBtn" class="btn toned" type="button">申请控制权</button>
+        <button id="forceSyncBtn" class="btn toned" type="button">强制同步</button>
+        <button id="grantPanelBtn" class="btn toned" type="button">成员权限</button>
+        <button id="screenShareBtn" class="btn toned" type="button">共享屏幕</button>
+        <button id="audioShareBtn" class="btn toned" type="button">共享电脑音源</button>
+        <button id="shortcutBtn" class="btn toned" type="button">快捷键</button>
+        <button id="lightsBtn" class="btn toned" type="button">关灯</button>
+        <span class="tool-hint" id="toolHint"></span>
+      </div>
+
+      <!-- 聊天 -->
+      <section class="chat" id="chatPanel">
+        <div class="chat-head"><div class="panel-tabs"><button class="tab active" data-chat-tab="public" type="button">聊天</button><button class="tab" data-chat-tab="danmaku" type="button">弹幕</button><button class="tab" data-chat-tab="private" type="button">私聊</button></div><div class="chat-head-actions"><button id="historyBtn" class="btn text" type="button">历史</button><button id="collapseChatBtn" class="icon-btn" type="button" title="折叠聊天"><svg class="ic"><use href="#i-chevron-down"/></svg></button></div></div>
+        <div id="chatList" class="scroller chat-list"></div>
+        <div class="chat-form"><select id="chatMode" class="mini-select"><option value="public">聊天</option><option value="danmaku">弹幕</option><option value="private">私聊</option></select><select id="chatTo" class="mini-select is-hidden"></select><input id="chatInput" maxlength="300" placeholder="和大家聊两句吧"><button id="chatSendBtn" class="btn primary" type="button"><svg class="ic"><use href="#i-send"/></svg><span>发送</span></button></div>
       </section>
-      <audio id="loginMusicAudio" preload="metadata" aria-hidden="true"></audio>
-      <div id="authCard" class="auth-card">
-        <p class="eyebrow">欢迎使用SyncWatch同步观影系统</p><h1 id="authTitle" data-copy-key="login.title">登录 SyncWatch同步观影</h1>
-        <div id="loginStatusWrap" class="login-status-banner is-hidden" role="status" aria-live="polite">
-          <p id="loginStatus" class="form-status"></p>
-          <button id="requestLoginLimitClearBtn" class="secondary-button is-hidden" type="button">申请清除限制</button>
-          <button id="requestLoginConcurrencyBtn" class="secondary-button is-hidden" type="button">申请多设备登录</button>
-          <button id="closeLoginStatusBtn" type="button" aria-label="关闭提示" title="关闭提示">×</button>
-        </div>
-        <p id="authHint" class="muted">一个账号同一时间只能在一台设备登录哦~</p><p id="defaultAdminLoginHint" class="warning is-hidden">首次服务器登录默认账号：admin，默认密码：admin888。登录后请立即设置新密码。<button id="fillDefaultAdminCredentialsBtn" class="text-button" type="button">一键填入</button></p>
-        <form id="loginForm" novalidate>
-          <label class="login-attention-field" data-copy-key="login.usernameLabel">账号或邮箱<input id="username" autocomplete="username" placeholder="请输入账号或已绑定邮箱"></label>
-          <label class="login-attention-field" data-copy-key="login.passwordLabel">密码<span class="password-field"><input id="password" type="password" autocomplete="current-password" placeholder="请输入密码"><button id="togglePasswordBtn" class="password-toggle" type="button" aria-label="显示密码" aria-pressed="false">显示</button></span></label>
-          <div class="room-join-fields">
-            <label class="login-attention-field"><span data-copy-key="login.roomLabel"><span data-copy-value>房间号（必填）</span><b class="required-mark" aria-hidden="true">*</b></span><input id="roomIdInput" inputmode="text" autocomplete="off" maxlength="32" required placeholder="请输入房间号，如 ABC123"></label>
-            <label class="room-password-field"><span class="field-label-row"><span>房间密码（选填）</span><output id="loginRoomPasswordState" class="room-password-state unknown" aria-live="polite">未选择房间</output></span><input id="loginRoomPassword" type="password" autocomplete="off" maxlength="72" placeholder="没有密码可留空"></label>
-          </div>
-          <div class="online-room-picker-row"><label class="online-room-search">搜索房间名或房主<input id="onlineRoomSearch" type="search" maxlength="80" autocomplete="off" placeholder="输入房间名、房主名字或账号" aria-label="搜索房间名或房主"></label><label class="online-room-picker">当前服务器在线房间<select id="onlineRoomSelect"><option value="">正在读取在线房间…</option></select></label><button id="refreshOnlineRoomsBtn" class="secondary-button online-room-refresh-button" type="button" title="刷新在线房间" aria-label="刷新在线房间"><span aria-hidden="true">↻</span></button></div>
-          <p id="roomLookupStatus" class="room-lookup-status" role="status">输入房间号后会立即显示当前人数</p>
-          <label id="loginAccessGroup" class="is-hidden">房间访问密码<input id="loginAccessPassword" type="password" maxlength="72" placeholder="管理员设置的访问密码"></label>
-          <button id="loginSubmitBtn" class="primary-button recommended-action-breathe" type="submit" data-copy-key="login.submit">登录并进入房间</button>
-          <button id="guestLoginBtn" class="secondary-button full guest-login-button" type="button" data-copy-key="login.guest">游客模式 · 免注册</button>
-          <button id="createRoomBtn" class="secondary-button full auth-create-room" type="button">＋ 新建房间</button>
-          <div class="login-entry-actions"><button id="enterOwnRoomBtn" class="secondary-button" type="button">进入自己的房间</button><button id="myRoomsLoginBtn" class="secondary-button" type="button">我的房间记录</button></div>
-          <div id="loginHostShortcuts" class="login-host-shortcuts is-hidden" aria-label="服务器管理快捷入口"><button id="serverAdminLoginBtn" class="primary-button is-hidden" type="button">本机免密进入管理中心</button><button id="serverAdminRoomLoginBtn" class="secondary-button is-hidden" type="button">本机免密进入所选房间</button><button id="managementLogoutBtn" class="danger-button is-hidden" type="button">退出管理登录</button><button id="resetAdminPasswordBtn" class="secondary-button is-hidden" type="button">重置管理员密码</button><button id="restartServerBtn" class="secondary-button is-hidden" type="button">重启服务器软件</button></div>
-          <div class="device-ip-row"><span><small>当前设备 IP</small><strong id="currentDeviceIp">正在检测…</strong></span><button id="copyDeviceIpBtn" class="secondary-button" type="button">分享</button></div>
-          <label class="check-line auth-check"><input id="autoLogin" type="checkbox" checked> 自动登录</label>
-          <div class="login-account-actions"><button id="showRegisterBtn" class="text-button" type="button" data-copy-key="login.register">注册账号</button><button id="forgotPasswordBtn" class="text-button" type="button" data-copy-key="login.forgot">忘记密码</button></div>
-          <details class="login-more-actions"><summary>下载文件</summary><div class="login-download-actions" aria-label="下载文件"><button id="openDownloadCenterLoginBtn" class="secondary-button" type="button">查看下载和更新</button><button id="downloadClientBtn" class="secondary-button" type="button">下载 Windows 客户端</button><button id="downloadLoginApkBtn" class="secondary-button" type="button">下载安卓客户端</button></div></details>
-        </form>
-        <form id="registerForm" class="is-hidden" novalidate>
-          <label>新账号<input id="regUsername" autocomplete="username" placeholder="字符类型和长度不限"></label>
-          <label>设置密码<span class="password-field"><input id="regPassword" type="password" autocomplete="new-password" placeholder="字符类型和长度不限"><button id="toggleRegPasswordBtn" class="password-toggle" type="button" aria-label="显示设置密码" aria-pressed="false">显示</button></span></label>
-          <label>确认密码<span class="password-field"><input id="regPasswordConfirm" type="password" autocomplete="new-password" placeholder="再次输入密码"><button id="toggleRegPasswordConfirmBtn" class="password-toggle" type="button" aria-label="显示确认密码" aria-pressed="false">显示</button></span></label>
-          <label>邮箱（选填）<input id="regEmail" type="email" autocomplete="email" maxlength="120" placeholder="填写后必须完成验证码校验" aria-describedby="registrationEmailRequirement"></label>
-          <div id="registrationEmailVerificationRow" class="registration-email-verification">
-            <label>邮箱验证码<input id="regEmailVerificationCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" placeholder="请输入 6 位验证码" data-required-when="regEmail" aria-describedby="registrationEmailRequirement"></label>
-            <button id="sendRegistrationEmailCodeBtn" class="secondary-button" type="button">发送验证码</button>
-          </div>
-          <p id="registrationEmailRequirement" class="form-hint">填写邮箱时必须先发送并填写验证码；不填写邮箱可直接注册。</p>
-          <label id="registerAccessGroup" class="is-hidden" aria-hidden="true">房间访问密码<input id="registerAccessPassword" type="password" maxlength="72" placeholder="注册账号不需要房间密码" disabled></label>
-          <button class="primary-button" type="submit">创建账号</button>
-          <button id="requestRegistrationBtn" class="secondary-button full registration-request-button" type="button">当前 IP 已注册？申请一次注册名额</button>
-          <button id="showLoginBtn" class="text-button" type="button">已有账号？返回登录</button>
-        </form>
-        <details id="externalLoginProviders" class="external-login-providers"><summary id="externalLoginProvidersTitle">其他登录方式（需服务器配置）</summary>
-          <div class="external-login-grid">
-            <button id="phoneOneTapLoginBtn" type="button" disabled aria-disabled="true"><span aria-hidden="true">▯</span><span>手机号一键登录<small>需服务商配置</small></span></button>
-            <button id="wechatLoginBtn" type="button" disabled aria-disabled="true"><span aria-hidden="true">◎</span><span>微信登录 / 扫码<small>需开放平台配置</small></span></button>
-            <button id="qqLoginBtn" type="button" disabled aria-disabled="true"><span aria-hidden="true">◉</span><span>QQ 登录 / 扫码<small>需开放平台配置</small></span></button>
-          </div>
-          <p class="provider-login-note">当前服务器尚未配置运营商、微信和 QQ 服务商凭据，因此不会伪装登录成功；管理员完成官方平台配置后才会启用。</p>
-        </details>
-        <p id="loginVersionInfo" class="login-version-info">版本 v2.4.4 · 版权所有 © xuan，保留所有权利。</p>
-      </div>
-    </section>
+    </main>
 
-    <section id="mainPage" class="main-page is-hidden">
-      <div class="workspace">
-        <aside id="filePanel" class="side-panel file-panel">
-          <button class="mobile-panel-close mobile-only" data-close-panel="filePanel" type="button">← 返回观影</button>
-          <div class="panel-heading"><div><p class="eyebrow">我的影院</p><h2>🎬 我的影片</h2></div><div class="panel-heading-actions"><span id="fileCount" class="count-pill">0</span><button id="collapseFilesBtn" class="panel-collapse-button" type="button" aria-expanded="true" aria-controls="filePanel" title="折叠影片库">‹</button></div></div>
-          <div class="panel-tabs media-tabs"><button class="tab-button active" data-media-tab="library" type="button">视频库</button><button class="tab-button" data-media-tab="queue" type="button">播放队列</button></div>
-          <section id="libraryTab" class="media-tab-content">
-            <input id="fileInput" class="visually-hidden" type="file" multiple accept="video/*,audio/*,.mp4,.avi,.mov,.mkv,.flv,.wmv,.rm,.rmvb,.3gp,.m4v,.asf,.asx,.dat,.vob,.ts,.webm,.mpeg,.mpg,.divx,.xvid,.h264,.264,.h265,.265,.hevc,.av1,.ivf,.vp9,.prores,.m1v,.m2v,.mxf,.srt,.ass,.ssa,.vtt,image/*,.pdf,.txt,.md,.markdown,.log,.csv,.tsv,.json,.xml,.yaml,.yml,.ini,.cfg,.conf,.properties,.toml,.nfo,.html,.htm,.css,.js,.tex,.rst,.adoc,.doc,.docx,.xls,.xlsx">
-            <input id="folderInput" class="visually-hidden" type="file" accept="video/*,audio/*,.mp4,.avi,.mov,.mkv,.flv,.wmv,.rm,.rmvb,.3gp,.m4v,.asf,.asx,.dat,.vob,.ts,.webm,.mpeg,.mpg,.divx,.xvid,.h264,.264,.h265,.265,.hevc,.av1,.ivf,.vp9,.prores,.m1v,.m2v,.mxf,.srt,.ass,.ssa,.vtt,image/*,.pdf,.txt,.md,.markdown,.log,.csv,.tsv,.json,.xml,.yaml,.yml,.ini,.cfg,.conf,.properties,.toml,.nfo,.html,.htm,.css,.js,.tex,.rst,.adoc,.doc,.docx,.xls,.xlsx" webkitdirectory directory multiple>
-            <button id="chooseFileBtn" class="upload-button" type="button"><span>＋</span><strong>上传影片、字幕或文本</strong><small id="uploadLimitText">默认不限制大小和上传时长 · 支持拖动文件到此处上传</small></button>
-            <aside id="wechatUploadNotice" class="wechat-upload-notice is-hidden" role="status" aria-live="polite"><strong>微信内置浏览器提示</strong><p>微信相册选择器可能限制视频最长 5 分钟。这是微信的限制，不是 SyncWatch 服务端限制。请点击右上角“⋯”选择“在浏览器打开”，或使用系统浏览器 / Windows、Android 客户端上传；管理员另行设置的上传限制仍以服务器提示为准。</p></aside>
-            <button id="chooseFolderBtn" class="folder-upload-button" type="button"><span aria-hidden="true">📁</span><strong>上传整个文件夹</strong><small>自动筛选支持的影片、字幕和文档</small></button>
-            <button id="addRemoteVideoBtn" class="folder-upload-button" type="button"><span aria-hidden="true">☁</span><strong>添加云端视频</strong><small>COS / OSS HTTPS 直链，服务器不占用视频带宽</small></button>
-            <div class="media-category-toolbar"><label>影片分类<select id="mediaCategoryFilter"><option value="">全部分类</option></select></label><button id="manageMediaCategoriesBtn" class="text-button" type="button">新建分类</button><button id="batchMoveMediaCategoryBtn" class="secondary-button" type="button">批量移动</button><button id="openVideoManagementBtn" class="secondary-button" type="button">视频管理</button></div>
-            <div class="queue-bulk-toolbar library-queue-bulk-toolbar"><label class="check-line"><input id="libraryQueueSelectAll" type="checkbox"> 全选可播放影片</label><span id="libraryQueueSelectionCount" aria-live="polite">已选 0 项</span><button id="addSelectedToQueueBtn" class="secondary-button" type="button" disabled>批量加入队列</button></div>
-            <div id="fileList" class="file-list"></div>
-          </section>
-          <section id="queueTab" class="media-tab-content is-hidden">
-            <div class="queue-title"><strong>📂 播放队列</strong><button id="addCurrentQueueBtn" class="text-button" type="button">＋ 添加当前影片</button></div>
-            <div class="queue-mode-controls">
-              <label>播放模式<select id="queueModeSelect"><option value="autoplay">自动连播</option><option value="single">单个循环</option><option value="list">列表循环</option><option value="category">指定分类循环</option><option value="reverse">倒序连播</option><option value="off">播完停止</option></select></label>
-              <label id="queueCategoryGroup" class="is-hidden">循环分类<select id="queueCategorySelect"><option value="">请选择分类</option></select></label>
-            </div>
-            <div class="queue-bulk-toolbar"><label class="check-line"><input id="queueSelectAll" type="checkbox"> 全选队列</label><span id="queueSelectionCount" aria-live="polite">已选 0 项</span><button id="removeSelectedQueueBtn" class="danger-text-button" type="button" disabled>批量移除</button></div>
-            <ol id="queueList" class="queue-list"></ol>
-          </section>
-        </aside>
-
-        <section id="theater" class="theater" data-mobile-module-active="watch">
-          <div id="roomMarquee" class="room-marquee is-hidden" role="status"><span id="roomMarqueeText"></span></div>
-          <section id="temporaryRoomNotice" class="temporary-room-notice is-hidden" role="status" aria-live="polite">
-            <div><strong>当前是临时房间</strong><small>退出后房间会自动删除。需要保留时，请先转换为正式房间。</small></div>
-            <div class="temporary-room-actions"><button id="convertTemporaryRoomPrimaryBtn" class="primary-button" type="button">转为正式房间</button><button id="ignoreTemporaryRoomBtn" class="text-button" type="button">本次忽略</button></div>
-          </section>
-          <div class="status-card">
-            <div><span>🎬</span><p><small>当前播放</small><strong id="nowPlayingName">未选择影片</strong></p></div>
-            <div><span>👥</span><p><small>在线成员</small><strong><b id="userCountCard">0</b> 人</strong></p></div>
-            <div><span>📡</span><p><small>本机延迟</small><strong id="localLatency">-- 毫秒</strong></p></div>
-            <div><span>⚡</span><p><small>播放同步</small><strong id="syncStatus">等待播放</strong></p></div>
-            <div><span class="network-rate-icon upload" aria-hidden="true">↑</span><p><small>实时上传</small><strong id="networkUploadSpeed">0 B/秒</strong></p></div>
-            <div><span class="network-rate-icon download" aria-hidden="true">↓</span><p><small>实时下载</small><strong id="networkDownloadSpeed">0 B/秒</strong></p></div>
-          </div>
-
-          <nav class="mobile-module-nav mobile-only" aria-label="移动端功能模块">
-            <button class="mobile-module-button active" type="button" data-mobile-module="watch"><span aria-hidden="true">▶</span><small>观影</small></button>
-            <button id="mobileFilesBtn" class="mobile-module-button" type="button" data-mobile-module="library"><span aria-hidden="true">▣</span><small>片库</small></button>
-            <button class="mobile-module-button" type="button" data-mobile-module="chat"><span aria-hidden="true">☰</span><small>聊天</small></button>
-            <button id="mobileUsersBtn" class="mobile-module-button" type="button" data-mobile-module="members"><span aria-hidden="true">●</span><small>成员</small></button>
-          </nav>
-
-          <div class="theater-toolbar">
-            <div class="toolbar-buttons toolbar-module playback-module" data-module="播放控制">
-              <button id="playPauseBtn" class="compact-button control-button" type="button" title="同步播放" aria-label="同步播放" aria-pressed="false" data-copy-key="player.play" data-copy-attr="title">▶</button>
-              <button id="clearPlaybackBtn" class="compact-button stage-control" type="button" title="清空当前画面" data-copy-key="player.clear">清空画面</button>
-              <button id="customJumpBtn" class="compact-button control-button" type="button" title="输入时间并自动播放" data-copy-key="player.jump">跳转</button>
-              <button id="backBtn" class="compact-button control-button" type="button">−10 秒</button>
-              <button id="forwardBtn" class="compact-button control-button" type="button">+10 秒</button>
-              <div class="volume-control" role="group" aria-label="播放器音量">
-                <button id="videoMuteBtn" class="volume-mute-button" type="button" title="静音当前播放器" aria-label="静音当前播放器" aria-pressed="false"><span aria-hidden="true">🔊</span></button>
-                <input id="volumeSlider" type="range" min="0" max="1" step="0.01" value="1" aria-label="播放器音量">
-              </div>
-              <label class="toolbar-select" data-copy-key="player.quality">清晰度<select id="playbackQualitySelect"><option value="auto">自动</option><option value="smooth">流畅版</option><option value="original" selected>原画</option></select></label>
-              <label class="toolbar-select playback-rate-control" data-copy-key="player.rate">倍速<select id="playbackRateSelect" aria-label="同步播放倍速"><option value="0.5">0.5x</option><option value="0.75">0.75x</option><option value="1" selected>1.0x</option><option value="1.25">1.25x</option><option value="1.5">1.5x</option><option value="2">2.0x</option><option value="2.5">2.5x</option><option value="3">3.0x</option></select></label>
-            </div>
-            <div class="toolbar-buttons toolbar-module room-tools-module" data-module="观影工具">
-              <label class="toolbar-check"><input id="syncNoticeToggle" type="checkbox" checked> 显示追赶提示</label>
-              <button id="requestControlBtn" class="compact-button" type="button">申请控制权</button>
-              <button id="screenShareBtn" class="compact-button" type="button" title="共享屏幕画面和可用的系统声音">共享屏幕与声音</button>
-              <button id="audioSourceBtn" class="compact-button" type="button" title="选择电脑程序或音乐平台音源同步播放">共享电脑音源</button>
-              <span class="screen-share-hint">优先高清实时传输</span>
-              <button id="fullscreenBtn" class="compact-button" type="button">全屏</button>
-              <label class="toolbar-check fullscreen-auto-lock-toolbar"><input id="fullscreenAutoLockToolbarToggle" type="checkbox"> 全屏自动锁屏</label>
-              <button id="floatingPlayerBtn" class="compact-button" type="button">悬浮播放</button>
-              <button id="skipSettingsBtn" class="compact-button" type="button" aria-haspopup="dialog">跳过片头片尾</button>
-              <button id="lightsBtn" class="compact-button accent" type="button">开灯</button>
-            </div>
-          </div>
-
-          <div id="ownerControls" class="owner-controls is-hidden">
-            <strong>🎬 房主控制</strong>
-            <button id="openRoomManagementBtn" class="compact-button" type="button" title="打开当前房间设置">房间设置</button>
-            <button id="controlLockBtn" class="compact-button" type="button">🔒 已锁定</button>
-            <button id="forceSyncBtn" class="compact-button" type="button">强制同步</button>
-            <label><input id="volumeSyncToggle" type="checkbox"> 音量同步</label>
-          </div>
-
-          <div id="playerContainer" class="player-container">
-            <div id="emptyStage" class="empty-stage"><span>🎞️</span><strong data-copy-key="player.emptyTitle">还没有选择影片</strong><small id="emptyStageHint" data-copy-key="player.emptyHint">从左侧影片库选择文件，所有成员会看到同一播放状态。</small></div>
-            <video id="videoPlayer" class="media-view is-hidden" controls playsinline preload="metadata"></video>
-            <img id="imageViewer" class="media-view image-view is-hidden" src="/themes/01.png" alt="文件预览">
-            <iframe id="documentViewer" class="media-view document-view is-hidden" title="文档预览"></iframe>
-            <pre id="textViewer" class="media-view text-view is-hidden" role="document" tabindex="0" aria-label="同步文本阅读区" data-copy-dynamic="true"></pre>
-            <div id="textReaderControls" class="text-reader-controls is-hidden" role="group" aria-label="同步阅读控制">
-              <button id="textReaderPreviousBtn" type="button">上一页</button>
-              <label>第 <input id="textReaderPage" type="number" min="1" step="1" value="1" inputmode="numeric" aria-label="同步阅读页码"> / <output id="textReaderPageCount">1</output> 页</label>
-              <button id="textReaderNextBtn" type="button">下一页</button>
-              <output id="textReaderProgress" aria-live="polite">0%</output>
-            </div>
-            <iframe id="sharedWebViewer" class="media-view shared-web-view is-hidden" title="房间共享网页" allow="autoplay; fullscreen; picture-in-picture" sandbox="allow-forms allow-scripts allow-same-origin allow-popups allow-presentation"></iframe>
-            <div id="sharedWebEmpty" class="shared-web-empty is-hidden" role="status"><strong>正在打开共享网页</strong><small>网页音频将在浏览器允许自动播放后同步输出</small></div>
-            <div id="downloadViewer" class="download-view is-hidden"><span>📄</span><strong id="downloadTitle">请下载查看</strong><a id="downloadLink" class="primary-button" href="#">下载文件</a></div>
-            <canvas id="screenShareCanvas" class="media-view screen-canvas is-hidden"></canvas>
-            <video id="screenShareVideo" class="media-view screen-video is-hidden" autoplay playsinline></video>
-            <div id="playerProgressBar" class="player-progress-bar is-hidden" role="group" aria-label="播放进度"><span id="playerCurrentTime">00:00</span><input id="playerSeekSlider" type="range" min="0" max="0" step="0.1" value="0" aria-label="拖动播放进度"><span id="playerDuration">00:00</span></div>
-            <div id="screenShareStatus" class="share-status is-hidden"></div>
-            <div id="audioShareRoomStatus" class="audio-share-room-status is-hidden" role="status" aria-live="polite"><span id="audioShareRoomText">当前没有共享音源</span><button id="unlockSharedAudioBtn" type="button">开启声音</button></div>
-            <div id="syncNotice" class="sync-notice is-hidden">正在同步…</div>
-            <div id="playbackRatePrompt" class="playback-rate-prompt is-hidden" aria-live="polite">
-              <output id="playbackRateBadge" class="playback-rate-badge">1.0x</output>
-              <div class="playback-rate-prompt-actions"><button type="button" data-rate-prompt-action="session">本次不再提示</button><button type="button" data-rate-prompt-action="day">今天不再提示</button><button type="button" data-rate-prompt-action="never">永久不再提示</button></div>
-            </div>
-            <button id="resumePlaybackBtn" class="resume-playback-button is-hidden" type="button">▶ 点击继续同步播放</button>
-            <div id="danmakuContainer" class="danmaku-container"></div>
-            <div id="reactionLayer" class="reaction-layer"></div>
-            <div id="friendVideoNoticeLayer" class="friend-video-notice-layer is-hidden" aria-live="polite"></div>
-            <div id="playerInfo" class="player-info is-hidden"><span id="playerResolution">--</span><span id="playerCodec">--</span><span id="hardwareDecode">图形处理器解码检测中</span></div>
-            <section id="controlRequestOverlay" class="control-request-overlay is-hidden" aria-live="assertive">
-              <div><strong id="controlRequestTitle">成员申请控制权</strong><small id="controlRequestDetail">可允许、拒绝或暂时不再提示此成员。</small></div>
-              <select id="controlRequestSuppress" aria-label="不再提示时长"><option value="0">继续提示</option><option value="300000">5 分钟不提示</option><option value="1800000">30 分钟不提示</option><option value="3600000">1 小时不提示</option><option value="-1">本次房间不再提示</option></select>
-              <button id="controlRequestDenyBtn" class="secondary-button" type="button">拒绝</button>
-              <button id="controlRequestAllowBtn" class="primary-button" type="button">允许控制</button>
-            </section>
-            <button id="fullscreenShowBtn" class="fullscreen-show-button is-hidden" type="button">显示界面与聊天</button>
-            <button id="fullscreenLockBtn" class="fullscreen-lock-button" type="button" aria-pressed="false" aria-label="锁定全屏画面操作" title="锁定后防止误触暂停和拖动进度"><span aria-hidden="true">🔓</span><span>锁定（快捷键 L）</span></button>
-            <output id="fullscreenGestureIndicator" class="fullscreen-gesture-indicator" aria-hidden="true"></output>
-            <aside id="fullscreenShortcutHint" class="fullscreen-shortcut-hint is-hidden" role="status" aria-live="polite">
-              <div><strong>按 F2 或回车呼出边看边聊</strong><small>全屏中随时可以打开聊天；按 L 锁定画面，左侧上下滑动调亮度，右侧上下滑动调音量。</small><label class="fullscreen-auto-lock-option"><input id="fullscreenAutoLockToggle" type="checkbox">进入全屏自动锁屏</label></div>
-              <button id="dismissFullscreenShortcutHintBtn" type="button">知道了</button>
-              <button id="neverFullscreenShortcutHintBtn" type="button">永远不提示</button>
-            </aside>
-            <div id="fullscreenOverlay" class="fullscreen-overlay" aria-hidden="true">
-              <div class="fullscreen-actions">
-                <div class="fullscreen-transform-controls" aria-label="画面方向与缩放"><button id="portraitViewBtn" type="button">竖屏</button><button id="landscapeViewBtn" type="button">横屏</button><button id="autoLandscapeViewBtn" type="button">自动横屏</button><button id="zoomOutBtn" type="button" aria-label="缩小画面">−</button><output id="zoomLevel">100%</output><button id="zoomInBtn" type="button" aria-label="放大画面">＋</button><button id="zoomResetBtn" type="button">复位</button></div>
-                <button id="fullscreenHideBtn" class="fullscreen-hide-button" type="button" aria-label="隐藏全屏聊天和控件">隐藏界面</button>
-                <button id="fullscreenExitBtn" class="fullscreen-exit-button" type="button" aria-label="退出全屏">退出全屏 ×</button>
-              </div>
-              <section class="fullscreen-chat-card" aria-label="全屏聊天">
-                <header><strong>边看边聊</strong><select id="fullscreenChatMode" aria-label="消息类型"><option value="danmaku" selected>弹幕</option><option value="public">聊天</option><option value="private">私聊</option></select></header>
-                <div id="fullscreenChatHistory" class="fullscreen-chat-history" aria-live="polite"><p class="muted">点击屏幕后可在这里聊天、私聊或发送弹幕</p></div>
-                <form id="fullscreenChatForm" class="fullscreen-chat-form">
-                  <select id="fullscreenPrivateRecipient" class="is-hidden" aria-label="全屏私聊对象"><option value="">选择私聊成员</option></select>
-                  <input id="fullscreenChatInput" maxlength="300" autocomplete="off" placeholder="发送全屏可见弹幕…" aria-label="全屏聊天内容">
-                  <input id="fullscreenImageInput" class="visually-hidden" type="file" accept="image/*">
-                  <button id="fullscreenEmojiBtn" class="icon-button" type="button" title="选择表情">☺</button>
-                  <button id="fullscreenImageBtn" class="icon-button" type="button" title="上传图片">▧</button>
-                  <button id="fullscreenSendBtn" class="send-button" type="submit">发送</button>
-                </form>
-                <div class="emoji-toolbar"><label>表情分类<select id="fullscreenEmojiCategory"><option value="all">全部表情</option><option value="faces">表情</option><option value="people">人物</option><option value="animals">动物</option><option value="food">食物</option><option value="activity">活动</option><option value="objects">物品</option><option value="symbols">符号</option></select></label><div id="fullscreenEmojiBar" class="emoji-bar is-hidden" aria-label="全屏表情选择"></div></div>
-              </section>
-            </div>
-            <div id="permissionNotice" class="permission-notice is-hidden" role="dialog" aria-modal="true" aria-labelledby="permissionNoticeTitle">
-              <div class="permission-notice-card"><strong id="permissionNoticeTitle">您的权限已更新</strong><p id="permissionNoticeText"></p><button id="permissionNoticeCloseBtn" class="primary-button" type="button">知道了</button></div>
-            </div>
-          </div>
-
-          <section id="chatPanel" class="chat-panel">
-            <div class="chat-head">
-              <div class="chat-modes">
-                <button class="chat-mode" data-chat-mode="public" type="button">💬 聊天</button>
-                <button class="chat-mode" data-chat-mode="private" type="button">🔒 私聊</button>
-                <button class="chat-mode active" data-chat-mode="danmaku" type="button">📺 弹幕</button>
-                <button class="chat-mode owner-chat is-hidden" data-chat-mode="announcement" type="button">📢 公告</button>
-              </div>
-              <div class="chat-head-actions">
-                <label class="chat-only-toggle"><input id="chatOnlyToggle" type="checkbox"> 仅聊天</label>
-                <button id="danmakuSettingsBtn" class="text-button" type="button" aria-expanded="false" aria-controls="danmakuSettingsPanel">弹幕设置</button>
-                <button id="chatViewFilterBtn" class="text-button" type="button" aria-expanded="false" aria-controls="chatViewFilters">筛选</button>
-                <button id="loadHistoryBtn" class="text-button" type="button">更早记录</button>
-                <button id="chatToggleBtn" class="text-button" type="button" aria-expanded="false" aria-controls="chatHistory chatForm reactionBar">展开聊天</button>
-              </div>
-            </div>
-            <div id="chatViewFilters" class="chat-view-filters is-hidden" aria-label="房间聊天筛选">
-              <label>消息类型<select id="chatViewChannel"><option value="">全部消息</option><option value="public">群聊</option><option value="private">私聊</option><option value="danmaku">弹幕</option><option value="system">房间动态</option></select></label>
-              <label>成员<select id="chatViewUser"><option value="">全部成员</option></select></label>
-              <label>成员规则<select id="chatViewUserMode" disabled><option value="include">只看该成员</option><option value="exclude">不看该成员</option></select></label>
-              <label class="chat-view-query">关键词<input id="chatViewQuery" type="search" maxlength="100" placeholder="搜索内容、名字或账号"></label>
-              <button id="chatViewResetBtn" class="secondary-button" type="button">重置</button>
-            </div>
-            <section id="danmakuSettingsPanel" class="danmaku-settings-panel is-hidden" aria-label="弹幕显示设置">
-              <label>弹幕颜色<input id="danmakuColorInput" type="color" value="#ffffff"></label>
-              <label>字体大小 <output id="danmakuFontSizeValue">20 像素</output><input id="danmakuFontSizeInput" type="range" min="14" max="42" step="1" value="20"></label>
-              <button id="resetDanmakuSettingsBtn" class="text-button" type="button">恢复默认</button>
-            </section>
-            <div id="liveVoiceBar" class="live-voice-bar" aria-live="polite">
-              <div><strong>实时语音</strong><small id="liveVoiceStatus">未加入语音</small></div>
-              <button id="voiceRoomBtn" class="secondary-button" type="button">加入全麦</button>
-              <button id="voicePrivateBtn" class="secondary-button" type="button">呼叫私聊成员</button>
-              <button id="voiceMuteBtn" class="secondary-button is-hidden" type="button">麦克风静音</button>
-              <button id="voiceLeaveBtn" class="danger-text-button is-hidden" type="button">退出语音</button>
-              <button id="voiceDockToggleBtn" class="secondary-button voice-fold-button" type="button" aria-expanded="true" title="折叠实时语音">收起语音</button>
-            </div>
-            <div id="voiceAudioDock" class="voice-audio-dock" aria-hidden="true"></div>
-            <div id="chatHistory" class="chat-history"></div>
-            <form id="chatForm" class="chat-form">
-              <select id="privateRecipient" class="is-hidden" aria-label="私聊对象"><option value="">选择私聊成员</option></select>
-              <input id="chatInput" maxlength="300" autocomplete="off" placeholder="发送全屏可见弹幕…">
-              <input id="voiceFileInput" class="visually-hidden" type="file" accept="audio/*">
-              <input id="chatImageInput" class="visually-hidden" type="file" accept="image/*">
-              <button id="chatEmojiBtn" class="icon-button" type="button" title="选择表情">☺</button>
-              <button id="chatImageBtn" class="icon-button" type="button" title="粘贴或上传图片">▧</button>
-              <button id="voiceBtn" class="icon-button" type="button" title="录制语音">🎤</button>
-              <button type="submit" class="send-button">发送</button>
-            </form>
-            <div class="emoji-toolbar"><label>表情分类<select id="chatEmojiCategory"><option value="all">全部表情</option><option value="faces">表情</option><option value="people">人物</option><option value="animals">动物</option><option value="food">食物</option><option value="activity">活动</option><option value="objects">物品</option><option value="symbols">符号</option></select></label><button id="chatEmojiCollapseBtn" class="text-button is-hidden" type="button">收起表情</button><div id="chatEmojiBar" class="emoji-bar is-hidden" aria-label="聊天表情选择"></div></div>
-            <div id="reactionBar" class="reaction-bar"><span>观影反应</span><button type="button" data-reaction="😂">😂</button><button type="button" data-reaction="❤️">❤️</button><button type="button" data-reaction="🔥">🔥</button><button type="button" data-reaction="👏">👏</button><button type="button" data-reaction="😮">😮</button></div>
-          </section>
-        </section>
-
-        <aside id="userPanel" class="side-panel user-panel">
-          <button class="mobile-panel-close mobile-only" data-close-panel="userPanel" type="button">← 返回观影</button>
-          <div class="panel-tabs" role="tablist"><button class="tab-button active" data-tab="users" type="button">在线成员</button></div>
-          <section id="usersTab" class="tab-content">
-            <div class="panel-heading"><div><p class="eyebrow">在线成员</p><h2>房间成员</h2></div><div class="panel-heading-actions member-heading-actions"><button id="collapseMembersBtn" class="text-button" type="button" aria-pressed="false" title="只显示成员名字">折叠明细</button><button id="viewLocationAuthorizationsBtn" class="text-button is-hidden" type="button" title="查看已授权位置的成员">位置清单</button><button id="authorizeLocationBtn" class="text-button" type="button" title="允许浏览器获取本机大致位置">授权位置</button><button id="revokeLocationBtn" class="text-button is-hidden" type="button" title="清除服务器保存的本机位置">取消位置</button><span id="userCount" class="count-pill">0</span><button id="collapseMembersPanelBtn" class="panel-collapse-button user-panel-collapse-button" type="button" aria-expanded="true" aria-controls="userPanel" aria-label="折叠成员栏" title="折叠成员栏">›</button></div></div>
-            <div id="userList" class="user-list"></div>
-             <div class="room-code-card"><small>房间号</small><strong id="roomCode" title="双击分享房间号">------</strong><code id="roomScheme">syncwatch://------</code><label class="share-address-label">分享当前房间地址<input id="roomShareUrl" value="" placeholder="输入公网域名，例如 https://watch.example.com"></label><div class="room-address-actions"><button id="copyRoomCodeBtn" class="secondary-button" type="button">分享房间号</button><button id="copyLanAddressBtn" class="secondary-button server-only-control" type="button">分享内网地址</button><button id="copyPublicAddressBtn" class="secondary-button" type="button">分享公网地址</button><button id="changeCurrentRoomIdBtn" class="secondary-button is-hidden" type="button">修改房间号</button><button id="convertTemporaryRoomBtn" class="secondary-button is-hidden" type="button">转正式房间</button><button id="applyShareDomainBtn" class="secondary-button" type="button">替换</button><button id="copyShareLinkBtn" class="secondary-button" type="button">分享地址</button><button id="resetShareAddressBtn" class="secondary-button" type="button">重置</button><button id="showQrBtn" class="secondary-button" type="button">二维码</button></div><div id="qrBox" class="qr-box is-hidden"></div></div><p id="roomOwnershipMeta" class="room-ownership-meta" aria-live="polite">房主：-- · --</p>
-          </section>
-          <section id="adminTab" class="tab-content is-hidden">
-            <p class="eyebrow">服务器管理</p><h2 data-copy-key="management.title">管理设置 <span id="managementThemeStatus" class="management-theme-status" aria-live="polite">当前主题：--</span></h2>
-            <p id="defaultPasswordWarning" class="warning is-hidden">首次使用请先在服务器本机修改默认管理员密码，再开放其他设备访问。</p>
-            <div id="managementAuth" class="management-auth"><label>超级管理员账号<input id="adminUsername" maxlength="24" autocomplete="username" value="admin" placeholder="请输入超级管理员账号"></label><label>超级管理员密码<input id="adminPassword" type="password" autocomplete="current-password" placeholder="请输入账号密码"></label><button id="loadAdminBtn" class="secondary-button" type="button" data-copy-key="management.verify">验证并加载</button></div>
-
-            <div id="hostTunnelCard" class="settings-card is-hidden" data-management-panel="server">
-              <h3>🌐 公网访问（仅服务器可见）</h3>
-              <button id="openOnboardingGuideBtn" class="text-button onboarding-settings-link" type="button">新手教程</button>
-              <p>临时模式一键生成安全公网地址；稳定模式使用 Cloudflare 公网隧道令牌。</p>
-              <select id="tunnelMode"><option value="quick">临时公网地址</option><option value="named">稳定隧道</option></select>
-              <input id="tunnelToken" class="is-hidden" type="password" placeholder="Cloudflare Tunnel 令牌（不保存）">
-              <input id="tunnelPublicUrl" class="is-hidden" placeholder="已绑定地址，如 https://watch.example.com">
-              <div class="setting-actions tunnel-primary-actions"><button id="startTunnelBtn" class="secondary-button" type="button">开启公网访问</button><button id="tunnelTutorialBtn" class="secondary-button" type="button">使用教程</button><button id="tunnelNetworkRepairBtn" class="secondary-button" type="button">网络诊断与修复</button><button id="stopTunnelBtn" class="danger-button" type="button">关闭</button></div>
-              <p id="tunnelStatus" class="setting-status">未开启</p>
-              <label class="check-line"><input id="tunnelBypassProxy" type="checkbox" checked> 绕过系统代理启动 cloudflared（直连失败或使用 VPN/TUN 时请取消勾选）</label>
-              <label class="check-line"><input id="tunnelAutoDiagnose" type="checkbox" checked> 开启前自动执行网络预检（发现家庭网络、DNS 或 VPN/TUN 异常时先给出修复建议）</label>
-              <div class="tunnel-address-actions"><button id="copyTunnelUrlBtn" class="secondary-button" type="button" disabled>分享公网地址</button><button id="openTunnelUrlBtn" class="secondary-button" type="button" disabled>浏览器打开</button></div>
-              <label class="check-line"><input id="tunnelAutoStart" type="checkbox"> 随 Windows 开机自动开启公网访问</label>
-              <button id="saveTunnelStartupBtn" class="secondary-button" type="button">保存自动启动设置</button>
-              <p id="tunnelStartupStatus" class="setting-status"></p>
-              <label class="check-line"><input id="requirePublicRoomPassword" type="checkbox"> 要求所有房主为房间设置访问密码</label>
-              <p class="muted">开启后，在线房主会立即收到常驻提醒；离线房主下次进入时提醒。房主设置密码前不能控制播放，其他已在房间中的成员不会被强制退出。</p>
-              <button id="savePublicPasswordPolicyBtn" class="secondary-button" type="button">保存公网密码策略</button>
-              <p id="publicPasswordPolicyStatus" class="setting-status"></p>
-            </div>
-
-            <div id="lanAccessCard" class="settings-card is-hidden" data-management-panel="server">
-              <h3>局域网端口访问</h3>
-              <p>控制其他设备能否通过本机局域网 IP 和端口访问 SyncWatch同步观影。关闭后公网地址仍可使用，当前通过内网地址连接的设备会立即断开。</p>
-              <label class="check-line"><input id="lanAccessEnabled" type="checkbox" checked> 允许通过局域网地址访问服务器</label>
-              <button id="saveLanAccessBtn" class="secondary-button" type="button">保存局域网访问设置</button>
-              <p id="lanAccessStatus" class="setting-status">当前允许局域网地址访问</p>
-            </div>
-
-            <div id="localPasswordlessCard" class="settings-card is-hidden" data-management-panel="server">
-              <h3>本机免密入口</h3>
-              <p>仅服务器设备通过 127.0.0.1/localhost 直接访问、且桌面主机令牌校验通过时生效。公网、局域网设备和代理转发请求不能使用。</p>
-              <label class="check-line"><input id="localPasswordlessManagementEnabled" type="checkbox" checked> 允许本机免密进入管理中心</label>
-              <label class="check-line"><input id="localPasswordlessRoomEnabled" type="checkbox" checked> 允许本机免密以 admin 进入所选房间</label>
-              <button id="saveLocalPasswordlessBtn" class="secondary-button" type="button">保存本机免密设置</button>
-              <p id="localPasswordlessStatus" class="setting-status">两种本机免密入口均已开启</p>
-            </div>
-
-            <div id="downloadAssetSettingsCard" class="settings-card download-asset-settings-card is-hidden" data-management-panel="server">
-              <div class="settings-title"><div><h3>本机客户端下载文件</h3><p>当登录页对应下载按钮提示缺少文件时，可由服务器主机或超级管理员上传。文件只会保存到固定下载目录和固定文件名，不接受自定义路径。</p></div><button id="openDownloadCenterSettingsBtn" class="secondary-button" type="button">查看版本选择表</button></div>
-              <div class="download-asset-upload-list">
-                <div class="download-asset-upload-row" data-download-upload-kind="windows-server"><span><strong>Windows 服务器</strong><small id="windowsServerAssetStatus">尚未读取</small></span><input type="file" accept=".exe,application/vnd.microsoft.portable-executable"><button class="secondary-button" data-download-upload type="button">上传 EXE</button></div>
-                <div class="download-asset-upload-row" data-download-upload-kind="android-client"><span><strong>Android 客户端</strong><small id="androidClientAssetStatus">尚未读取</small></span><input type="file" accept=".apk,application/vnd.android.package-archive"><button class="secondary-button" data-download-upload type="button">上传 APK</button></div>
-              </div>
-              <div id="downloadAssetUploadProgress" class="login-media-upload-progress is-hidden" role="status" aria-live="polite"><progress max="100" value="0"></progress><span>等待上传</span></div>
-              <p id="downloadAssetUploadStatus" class="setting-status">上传前会校验扩展名、文件头、体积和固定目标。</p>
-            </div>
-
-            <div id="mailSettingsCard" class="settings-card mail-settings-card is-hidden" data-management-panel="mail">
-              <div class="settings-title mail-settings-heading"><div><p class="eyebrow">邮件服务</p><h3>SMTP 验证码与密码找回</h3><p>支持 QQ、网易、企业邮和标准 SMTP 服务。密码或授权码使用 AES-256-GCM 加密，仅保存在服务器数据目录。</p></div><span id="mailConfigurationBadge" class="mail-status-badge">未配置</span></div>
-              <section class="mail-settings-section" aria-labelledby="smtpSettingsTitle">
-                <div class="settings-title"><div><h4 id="smtpSettingsTitle">SMTP 设置</h4><p>配置验证码邮件的发件服务器。QQ 邮箱可填写 smtp.qq.com、465，并使用邮箱授权码。</p></div><div class="settings-title-actions"><button id="mailTutorialBtn" class="secondary-button" type="button" aria-expanded="false">配置教程</button><button id="testMailConnectionBtn" class="secondary-button" type="button">测试连接</button></div></div>
-                <div id="mailTutorialPanel" class="mail-tutorial-panel is-hidden"><h5>SMTP 配置步骤</h5><ol><li>在邮箱网页设置中开启 SMTP 服务并生成“授权码”，不要填写邮箱登录密码。</li><li>QQ 邮箱填写 <code>smtp.qq.com</code>、端口 <code>465</code>、勾选隐式 TLS；网易邮箱可填写 <code>smtp.163.com</code>、端口 <code>465</code>。</li><li>SMTP 用户名和发件人邮箱填写完整邮箱地址，授权码填入“SMTP 密码 / 授权码”。</li><li>先保存设置，再依次点击“测试连接”和“发送测试邮件”。</li><li>连接失败时检查邮箱服务是否开启、授权码是否过期、防火墙是否允许 465/587 端口。</li></ol><p><strong>示例：</strong>主机 smtp.qq.com · 端口 465 · 用户名 movie@qq.com · 隐式 TLS 开启。</p></div>
-                <div class="mail-settings-grid">
-                  <label>SMTP 主机<input id="mailHost" maxlength="253" autocomplete="off" placeholder="smtp.qq.com"></label>
-                  <label>SMTP 端口<input id="mailPort" type="number" min="1" max="65535" value="465"></label>
-                  <label>SMTP 用户名<input id="mailUser" maxlength="254" autocomplete="username" placeholder="2590813506@qq.com"></label>
-                  <label>密码找回邮箱（选填）<input id="mailRecoveryEmail" type="email" maxlength="254" autocomplete="email" placeholder="留空使用 SMTP 用户名邮箱"></label>
-                  <label>SMTP 密码 / 授权码<input id="mailAuthCode" type="password" maxlength="512" autocomplete="new-password" placeholder="留空保留已保存的凭据"></label>
-                  <label>发件人邮箱<input id="mailFromEmail" type="email" maxlength="254" autocomplete="email" placeholder="2590813506@qq.com"></label>
-                  <label>发件人名称<input id="mailFromName" maxlength="60" value="SyncWatch同步观影"></label>
-                </div>
-                <div class="mail-toggle-grid">
-                  <label class="check-line"><input id="mailUseTls" type="checkbox" checked> 使用 TLS / STARTTLS 加密</label>
-                  <label class="check-line"><input id="mailSecure" type="checkbox" checked> 使用隐式 TLS（通常为 465 端口）</label>
-                  <label class="check-line"><input id="mailEnabled" type="checkbox" checked> 启用 SMTP 邮件服务</label>
-                </div>
-              </section>
-              <section class="mail-settings-section" aria-labelledby="mailFlowTitle">
-                <div><h4 id="mailFlowTitle">验证码功能</h4><p>按用途独立控制。启用注册验证后，用户必须先验证邮箱才能创建账号。</p></div>
-                <div class="mail-toggle-grid">
-                  <label class="check-line"><input id="mailRegistrationVerification" type="checkbox"> 注册账号必须验证邮箱</label>
-                  <label class="check-line"><input id="mailBindingVerification" type="checkbox" checked> 允许登录后绑定或更换邮箱</label>
-                  <label class="check-line"><input id="mailAccountRecovery" type="checkbox" checked> 允许用户找回账号密码</label>
-                  <label class="check-line"><input id="mailAdminRecovery" type="checkbox" checked> 允许找回服务器管理员密码</label>
-                </div>
-              </section>
-              <section class="mail-settings-section" aria-labelledby="mailTemplateTitle">
-                <div class="settings-title"><div><h4 id="mailTemplateTitle">邮件模板</h4><p>主题与 HTML 内容支持占位符。预览在禁用脚本的沙盒中显示。</p></div><div class="settings-title-actions"><button id="previewMailTemplateBtn" class="secondary-button" type="button">预览 / 刷新</button><button id="restoreMailTemplateBtn" class="secondary-button" type="button">恢复官方模板</button></div></div>
-                <div class="mail-template-selectors"><label>事件<select id="mailTemplateEvent"><option value="verification">邮箱验证码</option><option value="passwordReset">密码重置验证码</option></select></label><label>语言<select id="mailTemplateLanguage"><option value="zh-CN">简体中文</option><option value="en-US">English</option></select></label><label>内置模板<select id="mailTemplatePreset" aria-label="选择内置邮件模板"></select></label><button id="applyMailTemplatePresetBtn" class="secondary-button" type="button">应用模板</button></div>
-                <div class="mail-template-layout">
-                  <div class="mail-template-editor">
-                    <label>主题<input id="mailTemplateSubject" maxlength="200" placeholder="[{{site_name}}] 邮箱验证码"></label>
-                    <label>HTML 模板<textarea id="mailTemplateHtml" rows="18" maxlength="100000" spellcheck="false"></textarea></label>
-                    <div class="mail-placeholder-list" aria-label="可用占位符"><span>可用占位符</span><button type="button" data-mail-placeholder="{{site_name}}">{{site_name}}</button><button type="button" data-mail-placeholder="{{recipient_name}}">{{recipient_name}}</button><button type="button" data-mail-placeholder="{{recipient_email}}">{{recipient_email}}</button><button type="button" data-mail-placeholder="{{verification_code}}">{{verification_code}}</button><button type="button" data-mail-placeholder="{{expires_in_minutes}}">{{expires_in_minutes}}</button><button type="button" data-mail-placeholder="{{action_name}}">{{action_name}}</button><button type="button" data-mail-placeholder="{{account_name}}">{{account_name}}</button></div>
-                  </div>
-                  <div class="mail-template-preview-wrap"><div><strong>实时安全预览</strong><small id="mailTemplatePreviewSubject">SyncWatch同步观影 邮件</small></div><iframe id="mailTemplatePreview" title="邮件模板安全预览" sandbox="" style="width:100%;min-height:420px;background:#f4f4f5;border:0"></iframe></div>
-                </div>
-              </section>
-              <section class="mail-settings-section mail-test-section" aria-labelledby="mailTestTitle">
-                <div><h4 id="mailTestTitle">发送测试邮件</h4><p>先保存设置，再向指定邮箱发送一封测试邮件。</p></div>
-                <div class="mail-test-row"><label>测试模板<select id="mailTestTemplate"><option value="verification">邮箱验证码模板</option><option value="password-reset">密码重置验证码模板</option></select></label><label>测试收件邮箱<input id="mailTestRecipient" type="email" maxlength="254" placeholder="留空则发送到发件人邮箱"></label><button id="testMailSettingsBtn" class="secondary-button" type="button">发送测试邮件</button></div>
-              </section>
-              <section class="mail-settings-section" aria-labelledby="verificationCodeManagementTitle">
-                <div class="settings-title"><div><h4 id="verificationCodeManagementTitle">验证码记录管理</h4><p>只显示账号、脱敏邮箱、用途和有效状态，不会显示验证码明文。</p></div><button id="refreshVerificationCodesBtn" class="secondary-button" type="button">刷新记录</button></div>
-                <div class="manage-toolbar verification-code-toolbar"><label>用途<select id="verificationCodeType"><option value="">全部用途</option><option value="registration">注册验证</option><option value="binding">绑定邮箱</option><option value="unbinding">解绑邮箱</option><option value="password-reset">找回密码</option><option value="admin-reset">管理员找回</option></select></label><label>状态<select id="verificationCodeStatus"><option value="">全部状态</option><option value="active">有效</option><option value="used">已使用</option><option value="expired">已过期</option></select></label><label class="search-field">模糊搜索<input id="verificationCodeSearch" type="search" maxlength="100" placeholder="账号或脱敏邮箱"></label><label class="check-line"><input id="verificationCodeSelectAll" type="checkbox"> 全选结果</label><button id="deleteSelectedVerificationCodesBtn" class="danger-button" type="button" disabled>删除所选</button></div>
-                <div id="verificationCodeList" class="manage-list verification-code-list"><p class="muted">点击刷新读取验证码记录。</p></div>
-              </section>
-              <div class="mail-save-bar"><p id="mailSettingsStatus" class="setting-status" role="status">尚未配置</p><button id="saveMailSettingsBtn" class="primary-button" type="button">保存邮件设置</button></div>
-            </div>
-
-            <div id="brandingSettingsCard" class="settings-card is-hidden" data-management-panel="notices">
-              <h3>版权与署名</h3>
-              <p>保存后会立即同步到电脑客户端、手机网页和安卓客户端的关于页面。</p>
-              <label>版权所有者<input id="brandingOwner" maxlength="60" value="xuan"></label>
-              <label>完整版权声明<input id="brandingNotice" maxlength="240" value="版权所有 © xuan，保留所有权利。"></label>
-              <button id="saveBrandingBtn" class="secondary-button" type="button">保存并同步版权信息</button>
-              <p id="brandingStatus" class="setting-status"></p>
-            </div>
-
-            <div id="marqueeSettingsCard" class="settings-card is-hidden" data-management-panel="notices">
-              <h3>实时公告滚动词条</h3>
-              <p>设置后会在所有房间的播放区域顶部滚动显示；关闭时会保留内容和样式，方便下次直接开启。</p>
-              <label class="check-line"><input id="marqueeEnabled" type="checkbox"> 开启实时滚动播报</label>
-              <label class="check-line"><input id="marqueeLoginEnabled" type="checkbox" checked> 同时在登录界面显示滚动播报</label>
-              <label>滚动内容<input id="marqueeTextInput" maxlength="240" placeholder="例如：今晚 20:00 统一放映《星际穿越》"></label>
-              <div class="setting-actions"><label>字体颜色<input id="marqueeColor" type="color" value="#f3c96a"></label><label>滚动速度<input id="marqueeSpeed" type="number" min="10" max="200" value="30"></label></div>
-              <label>显示范围<select id="marqueeScope"><option value="all">所有房间和用户</option><option value="rooms">所有房间</option><option value="users">所有在线用户</option></select></label>
-              <button id="saveMarqueeBtn" class="secondary-button" type="button">保存滚动公告</button><p id="marqueeStatus" class="setting-status"></p>
-              <label class="check-line"><input id="registrationAccountNoticeToggle" type="checkbox" checked> 超级管理员收到新账号注册提示</label>
-              <label class="check-line"><input id="f11PromptGlobalEnabled" type="checkbox" checked> 新进入房间时显示 F11 全屏提示</label>
-              <label class="check-line"><input id="initialPasswordReminderEnabled" type="checkbox" checked> 初始或管理员重置密码登录时显示修改提醒</label>
-              <label class="check-line"><input id="downloadButtonsVisible" type="checkbox" checked> 显示 Windows 和 Android 下载入口</label>
-              <label class="check-line"><input id="locationStatusNoticesEnabled" type="checkbox" checked> 向管理员和房主显示成员位置状态提醒</label>
-              <label class="check-line"><input id="locationAuthorizationRequestsEnabled" type="checkbox" checked> 允许进房自动提示及管理员发起位置授权请求</label>
-              <p class="form-hint">关闭后会同时隐藏登录页和账号菜单中的 Windows 客户端、安卓客户端按钮；已内嵌的离线文件不会被删除。</p>
-              <p class="form-hint">在线超级管理员即时收到提示；离线超级管理员下次上线时显示。</p>
-              <button id="saveNoticePreferenceSettingsBtn" class="primary-button" type="button">保存通知与登录提醒设置</button>
-              <p id="noticePreferenceSettingsStatus" class="setting-status" role="status" aria-live="polite"></p>
-            </div>
-
-            <div id="clientModeRequestCard" class="settings-card is-hidden" data-management-panel="notices">
-              <div class="settings-title"><div><h3>客户端模式申请</h3><p>向指定用户、当前房间或全服务器发送模式切换申请；用户确认后才会应用，离线用户下次登录时收到。</p></div></div>
-              <div class="setting-actions">
-                <label>申请模式<select id="clientModeRequestMode"><option value="concise">简洁模式</option><option value="notifications-off">关闭普通通知</option><option value="professional">专业模式</option></select></label>
-                <label>发送范围<select id="clientModeRequestScope"><option value="users">指定用户</option><option value="room">当前房间</option><option value="server">全服务器用户</option></select></label>
-              </div>
-              <label id="clientModeRequestUserPicker">指定用户（可多选）<select id="clientModeRequestUserList" multiple size="5"></select></label>
-              <label>申请说明（可选）<textarea id="clientModeRequestReason" rows="2" maxlength="240" placeholder="例如：统一进入安静观影模式"></textarea></label>
-              <div class="setting-actions"><button id="sendClientModeRequestBtn" class="primary-button" type="button">发送模式申请</button><button id="refreshClientModeRequestsBtn" class="secondary-button" type="button">刷新申请记录</button></div>
-              <p id="clientModeRequestStatus" class="setting-status" role="status" aria-live="polite"></p>
-              <div id="clientModeRequestList" class="manage-list"><p class="muted">暂无模式申请记录</p></div>
-            </div>
-
-            <div id="loginMusicSettingsCard" class="settings-card login-music-settings-card is-hidden" data-management-panel="notices">
-              <div class="settings-title"><div><h3>登录页背景音乐</h3><p>可使用 HTTPS 音频地址或上传音频文件；浏览器禁止自动播放时，会在用户首次点击后开始。</p></div><button id="removeLoginMusicBtn" class="danger-text-button" type="button">移除音乐</button></div>
-              <label class="check-line"><input id="loginMusicEnabled" type="checkbox" data-mutually-exclusive-with="loginVideoEnabled"> 在登录界面播放背景音乐</label>
-              <label class="check-line"><input id="loginMusicShowTitle" type="checkbox" checked> 在登录界面显示歌曲名称</label>
-              <label>音乐名称<input id="loginMusicTitle" maxlength="80" placeholder="例如：银幕序曲"></label>
-              <label>HTTPS 音频地址<input id="loginMusicUrl" type="url" maxlength="2048" placeholder="https://example.com/login-theme.mp3"></label>
-              <label>或上传音频文件<input id="loginMusicFile" type="file" multiple accept="audio/mpeg,audio/mp4,audio/ogg,audio/wav,audio/webm,.mp3,.m4a,.ogg,.wav,.webm"></label>
-              <div class="login-music-controls"><label>播放音量<input id="loginMusicVolume" type="range" min="0" max="1" step="0.01" value="0.3"><output id="loginMusicVolumeText">30%</output></label><label>播放模式<select id="loginMusicPlaybackMode"><option value="list-loop">列表循环</option><option value="shuffle">随机播放</option><option value="single-loop">单曲循环</option><option value="single">播放一次</option></select></label><input id="loginMusicLoop" type="checkbox" class="is-hidden" checked aria-hidden="true" tabindex="-1"></div>
-              <audio id="loginMusicPreview" controls preload="metadata"></audio>
-              <div id="loginMusicUploadProgress" class="login-media-upload-progress is-hidden" role="status" aria-live="polite"><progress max="100" value="0" aria-label="登录音乐上传进度"></progress><span>等待上传 · 0% · 0 KB/s</span></div>
-              <div class="login-music-track-toolbar"><label class="check-line"><input id="loginMusicSelectAll" type="checkbox"> 全选登录音乐</label><button id="deleteSelectedLoginMusicBtn" class="danger-button" type="button" disabled>批量删除</button></div><div id="loginMusicTrackList" class="manage-list login-music-track-list"><p class="muted">暂无登录音乐</p></div><div class="setting-actions"><button id="previewLoginMusicBtn" class="secondary-button" type="button">试听</button><button id="saveLoginMusicBtn" class="primary-button" type="button">保存并同步</button></div>
-              <p id="loginMusicStatus" class="setting-status">当前未设置登录音乐</p>
-            </div>
-
-            <div id="loginVideoSettingsCard" class="settings-card login-video-settings-card is-hidden" data-management-panel="notices">
-              <div class="settings-title"><div><h3>登录页背景视频</h3><p>上传后会作为登录背景播放。启用视频时背景音乐会自动关闭。</p></div><button id="removeLoginVideoBtn" class="danger-text-button" type="button">移除视频</button></div>
-              <label class="check-line"><input id="loginVideoEnabled" type="checkbox" data-mutually-exclusive-with="loginMusicEnabled"> 在登录界面播放背景视频</label>
-              <label>上传视频<input id="loginVideoFile" type="file" accept="video/*,.mp4,.avi,.mov,.mkv,.flv,.wmv,.rm,.rmvb,.3gp,.m4v,.asf,.asx,.dat,.vob,.ts,.webm,.mpeg,.mpg,.divx,.xvid,.h264,.264,.h265,.265,.hevc,.av1,.ivf,.vp9,.prores,.m1v,.m2v,.mxf"></label>
-              <p class="form-hint">服务器会先用 FFmpeg 探测格式，并转码为浏览器兼容视频；无法探测或损坏的文件会被拒绝。登录背景视频与背景音乐不能同时启用。</p>
-              <video id="loginVideoPreview" controls muted playsinline preload="metadata"></video>
-              <div id="loginVideoUploadProgress" class="login-media-upload-progress is-hidden" role="status" aria-live="polite"><progress max="100" value="0" aria-label="登录视频上传进度"></progress><span>等待上传 · 0% · 0 KB/s</span></div>
-              <div class="setting-actions"><button id="saveLoginVideoBtn" class="primary-button" type="button">上传并同步</button></div>
-              <p id="loginVideoStatus" class="setting-status">当前未设置登录背景视频</p>
-            </div>
-
-            <div id="passwordPolicyCard" class="settings-card is-hidden" data-management-panel="server">
-              <h3>账号与密码规则</h3>
-              <div class="credential-policy-section">
-                <h4>注册账号规则</h4>
-                <label>允许的字符<select id="usernamePolicyMode"><option value="unrestricted">不限制字符类型</option><option value="safe">字母、数字、下划线和短横线</option><option value="chinese">只能中文</option><option value="english">只能英文</option><option value="digits">只能数字</option><option value="chinese_english">中文和英文</option><option value="chinese_digits">中文和数字</option><option value="english_digits">英文和数字</option><option value="chinese_english_digits">中文、英文和数字</option></select></label>
-                <label class="check-line"><input id="usernamePolicyLengthRestricted" type="checkbox"> 启用账号字符长度范围</label>
-                <div class="setting-actions"><label>最少位数<input id="usernamePolicyMin" type="number" min="1" max="1024" value="1" disabled></label><label>最多位数<input id="usernamePolicyMax" type="number" min="1" max="1024" value="1024" disabled></label></div>
-                <p id="usernamePolicyStatus" class="setting-status">默认不限制字符类型和字符长度；仅保留 1024 个 UTF-8 字节的防滥用上限。</p>
-              </div>
-              <h4>用户密码规则</h4>
-              <label>允许的字符<select id="passwordPolicyMode"><option value="unrestricted">不限制字符类型</option><option value="chinese">只能中文</option><option value="english">只能英文</option><option value="digits">只能数字</option><option value="chinese_english">中文和英文</option><option value="chinese_digits">中文和数字</option><option value="english_digits">英文和数字</option><option value="chinese_english_digits">中文、英文和数字</option></select></label>
-              <label class="check-line"><input id="passwordPolicyLengthRestricted" type="checkbox"> 启用密码字符长度范围</label>
-              <div class="setting-actions"><label>最少位数<input id="passwordPolicyMin" type="number" min="1" max="4096" value="1" disabled></label><label>最多位数<input id="passwordPolicyMax" type="number" min="1" max="4096" value="4096" disabled></label><label>定期修改（天）<input id="passwordPolicyExpiryDays" type="number" min="0" max="3650" value="7" aria-describedby="passwordPolicyStatus"></label></div>
-              <label>admin 同时登录上限<input id="adminMaxConcurrentSessions" type="number" min="1" max="20" value="5"><small class="form-hint">仅限制内置 admin 超级管理员账号；超出数量的新登录会被拒绝。</small></label>
-              <button id="savePasswordPolicyBtn" class="secondary-button" type="button">保存密码与登录策略</button>
-              <p id="passwordPolicyStatus" class="setting-status"></p>
-            </div>
-
-            <div id="loginConcurrencyPolicyCard" class="settings-card is-hidden" data-management-panel="server">
-              <div class="settings-title"><div><h3>登录并发与访问记录</h3><p>设置普通账号设备上限、游客 IP 上限和免限制白名单；登录页访问会记录到下方清单，便于管理员加入黑名单。</p></div></div>
-              <div class="setting-actions">
-                <label>普通账号同时登录设备数<input id="accountSessionLimit" type="number" min="1" max="20" value="1"></label>
-                <label>单个 IP 游客同时在线数<input id="guestSessionsPerIp" type="number" min="1" max="20" value="1"></label>
-              </div>
-              <div class="setting-actions">
-                <label>账号设备白名单 IP（每行一个）<textarea id="accountSessionWhitelistIps" rows="3" placeholder="例如 192.168.1.10"></textarea></label>
-                <label>游客 IP 白名单（每行一个）<textarea id="guestIpWhitelistIps" rows="3" placeholder="例如 192.168.1.10"></textarea></label>
-              </div>
-              <div class="manage-actions"><button id="saveLoginPolicyBtn" class="primary-button" type="button">保存并发策略</button><button id="refreshAccessRecordsBtn" class="secondary-button" type="button">刷新访问记录</button><button id="clearAccessRecordsBtn" class="danger-text-button" type="button">清空访问记录</button></div>
-              <p id="loginPolicyStatus" class="setting-status"></p>
-              <div id="accessRecordsList" class="manage-list"><p class="muted">暂无访问记录</p></div>
-            </div>
-
-            <div id="loginCubeSettingsCard" class="settings-card login-cube-settings-card is-hidden" data-management-panel="notices">
-              <div class="settings-title"><div><h3>登录页 3D 立方体</h3><p>分别设置六个面的图标、标题、说明与图片；保存后登录页和所有客户端会立即同步。</p></div></div>
-              <div class="login-cube-motion-settings">
-                <label>预制风格<select id="loginCubeTemplateSelect" aria-label="选择登录页立方体预制风格"><option value="">当前自定义</option></select></label>
-                <label>显示方式<select id="loginCubeDisplayMode"><option value="cube">3D 立方体</option><option value="model">自定义 GLB 模型</option><option value="flat">只显示“同一帧，共此刻”平面</option><option value="hidden">不显示登录视觉</option></select></label>
-                <label>自动旋转方向<select id="loginCubeRotationDirection"><option value="right">向右</option><option value="left">向左</option><option value="up">向上</option><option value="down">向下</option><option value="random">随机方向</option></select></label>
-                <label class="check-line"><input id="loginCubeAutoRotate" type="checkbox" checked> 未操作时缓慢自动旋转</label>
-                <label class="check-line"><input id="loginCubeInertia" type="checkbox" checked> 轻扫后保持惯性滑动</label>
-                <label class="login-cube-speed-control"><span>自动旋转速度</span><input id="loginCubeRotationSpeed" type="range" min="0" max="18" step="0.5" value="16"><output id="loginCubeRotationSpeedValue">16°/秒</output></label>
-              </div>
-              <div id="loginCubeSettingsGrid" class="login-cube-settings-grid"></div>
-              <details id="loginCubeModelTutorial" class="login-cube-model-tutorial">
-                <summary>自定义 3D 模型上传教程与安全要求</summary>
-                <div class="login-cube-model-guide">
-                  <p><strong>只接受不超过 25 MB 的单文件 GLB 2.0。</strong>JSON GLTF、外链贴图、外链网格与脚本不会被接收。</p>
-                  <ol><li>在 Blender 中选择“文件 → 导出 → glTF 2.0”，格式选择“glTF 二进制（.glb）”。</li><li>应用模型变换，删除无用相机和灯光，并把贴图打包进 GLB；不要使用外部 URI。</li><li>上传通过后，在“显示方式”选择“自定义 GLB 模型”，再保存同步。模型加载失败会自动显示原立方体。</li></ol>
-                  <label>选择单文件 GLB<input id="loginCubeModelFile" type="file" accept=".glb,model/gltf-binary" aria-describedby="loginCubeModelRequirement"></label>
-                  <div class="login-cube-model-actions"><button id="uploadLoginCubeModelBtn" class="secondary-button" type="button">上传并校验</button><button id="deleteLoginCubeModelBtn" class="danger-text-button" type="button">删除当前模型</button></div>
-                  <div id="loginCubeModelUploadProgress" class="login-media-upload-progress is-hidden" role="status" aria-live="polite"><progress max="100" value="0" aria-label="GLB 模型上传进度"></progress><span>等待上传 · 0%</span></div>
-                  <small id="loginCubeModelRequirement">服务器会验证 GLB 文件头、版本、声明长度、分块与外部资源引用。</small>
-                  <p id="loginCubeModelStatus" class="login-cube-model-status" role="status">当前未上传自定义模型</p>
-                </div>
-              </details>
-              <div class="setting-actions"><button id="resetLoginCubeSettingsBtn" class="secondary-button" type="button">恢复六面默认内容</button><button id="saveLoginCubeSettingsBtn" class="primary-button" type="button">保存并同步登录立方体</button></div>
-              <p id="loginCubeSettingsStatus" class="setting-status" role="status"></p>
-            </div>
-
-            <div id="blockedWordsCard" class="settings-card is-hidden" data-management-panel="server">
-              <div class="settings-title"><div><h3>聊天与弹幕屏蔽词</h3><p>每行填写一个词。弹幕、房间聊天、私聊和好友消息发送前都会由服务器统一检查。</p></div></div>
-              <label>屏蔽词列表<textarea id="blockedWordsInput" rows="6" maxlength="40000" placeholder="例如：&#10;违规词一&#10;违规词二"></textarea></label>
-              <button id="saveBlockedWordsBtn" class="secondary-button" type="button">保存屏蔽词</button>
-              <p id="blockedWordsStatus" class="setting-status"></p>
-            </div>
-
-            <div id="roomIdPolicyCard" class="settings-card is-hidden" data-management-panel="server">
-              <h3>自定义房间号规则</h3>
-              <label class="check-line"><input id="roomIdPolicyEnabled" type="checkbox"> 启用房间号限制</label>
-              <div class="setting-actions"><label>最少位数<input id="roomIdPolicyMin" type="number" min="1" max="32" value="4"></label><label>最多位数<input id="roomIdPolicyMax" type="number" min="1" max="32" value="32"></label></div>
-              <label>字符规则<select id="roomIdPolicyMode"><option value="uppercase_alnum">大写字母和数字</option><option value="uppercase_no_ambiguous">大写字母和数字（排除易混淆字符）</option><option value="letters">仅大写字母</option><option value="digits">仅数字</option><option value="custom">自定义正则</option></select></label>
-              <label id="roomIdPolicyPatternLabel" class="is-hidden">自定义正则（不含首尾 ^$）<input id="roomIdPolicyPattern" maxlength="120" placeholder="例如 [A-Z]{4}[0-9]{2}"></label>
-              <button id="saveRoomIdPolicyBtn" class="secondary-button" type="button">保存房间号规则</button><p id="roomIdPolicyStatus" class="setting-status"></p>
-            </div>
-
-            <div id="accountTierCard" class="settings-card is-hidden" data-management-panel="tiers">
-              <div class="settings-title"><h3>账户权限等级</h3><button id="newAccountTierBtn" class="text-button" type="button">新建等级</button></div>
-              <p>为账户设置上传容量、建房数量和描述。admin 与超级管理员固定使用 S 级服务器权限。</p>
-              <div id="accountTierList" class="permission-group-list"></div>
-            </div>
-            <div id="watchLevelSettingsCard" class="settings-card is-hidden" data-management-panel="tiers">
-              <div class="settings-title"><h3>观影等级与经验</h3><small>等级明细、经验门槛和进度统一在这里查看</small></div>
-              <label>每观看一分钟获得经验<input id="experiencePerMinute" type="number" min="0" max="1000" step="1" value="1"></label>
-              <button id="saveExperiencePolicyBtn" class="secondary-button" type="button">保存经验规则</button>
-              <p id="experiencePolicyStatus" class="setting-status"></p>
-              <div id="watchLevelSettingsList" class="watch-level-settings-list"></div>
-            </div>
-
-            <div id="roomEntryNoticeSettingsCard" class="settings-card is-hidden" data-management-panel="notices">
-              <div class="settings-title"><div><h3>进房通知</h3><p>可设置全服务器默认内容，也可为自己拥有的单个房间单独覆盖；用户进入时展示，10 秒无操作自动关闭。</p></div></div>
-              <label>通知范围<select id="roomEntryNoticeScope"><option value="global">全服务器默认通知</option></select></label>
-              <label class="check-line"><input id="roomEntryNoticeEnabled" type="checkbox"> 启用进房通知</label>
-              <label>通知内容<textarea id="roomEntryNoticeText" maxlength="800" rows="5" placeholder="例如：欢迎进入房间，请文明观影。"></textarea></label>
-              <div class="setting-actions"><button id="saveRoomEntryNoticeBtn" class="secondary-button" type="button">保存进房通知</button><button id="resetRoomEntryNoticeBtn" class="text-button is-hidden" type="button">恢复全局默认</button></div>
-              <p id="roomEntryNoticeStatus" class="setting-status"></p>
-            </div>
-
-            <div id="adminContactSettingsCard" class="settings-card is-hidden" data-management-panel="notices">
-              <h3>登录页管理员联系方式</h3>
-              <label>按钮名称<input id="adminContactLabel" maxlength="40" value="联系服务器管理员"></label>
-              <label>QQ<input id="adminContactQq" inputmode="numeric" maxlength="32"></label><label>微信<input id="adminContactWechat" maxlength="80"></label>
-              <label>邮箱<input id="adminContactEmail" type="email" maxlength="120"></label><label>电话<input id="adminContactPhone" maxlength="40"></label>
-              <label>补充说明<textarea id="adminContactNote" maxlength="240" rows="3"></textarea></label>
-              <button id="saveAdminContactBtn" class="secondary-button" type="button">保存并同步到登录页</button>
-              <p id="adminContactStatus" class="setting-status"></p>
-            </div>
-
-            <div id="legalAgreementSettingsCard" class="settings-card is-hidden" data-management-panel="notices">
-              <h3>首次登录使用协议</h3>
-              <label>协议版本<input id="legalAgreementVersion" maxlength="40" value="2.2.3"></label><label>协议标题<input id="legalAgreementTitle" maxlength="80"></label>
-              <label>协议正文<textarea id="legalAgreementText" maxlength="4000" rows="12"></textarea></label>
-              <button id="saveLegalAgreementBtn" class="secondary-button" type="button">发布新协议版本</button>
-              <p id="legalAgreementStatus" class="setting-status"></p>
-            </div>
-
-            <div id="dataBackupCard" class="settings-card is-hidden" data-management-panel="server">
-              <h3>数据导入与导出</h3>
-              <p>可按模块导出配置、账号、房间、影片索引和聊天记录，也可以导入 SyncWatch同步观影 JSON 备份。导入后会自动校验并保存。</p>
-              <label class="backup-scope-select">备份范围<select id="dataBackupScope"><option value="all">全部数据与配置</option><option value="config">服务器配置</option><option value="accounts">账号与权限</option><option value="rooms">房间与播放状态</option><option value="media-index">影片索引与视频文件</option><option value="chat">聊天记录</option></select></label>
-              <fieldset id="dataBackupScopes" class="backup-scope-grid"><legend>也可以多选导出或导入模块</legend><label class="check-line"><input type="checkbox" value="config" checked>服务器配置</label><label class="check-line"><input type="checkbox" value="accounts" checked>账号与权限</label><label class="check-line"><input type="checkbox" value="rooms" checked>房间与播放状态</label><label class="check-line"><input type="checkbox" value="media-index" checked>影片索引、原视频与转码文件</label><label class="check-line"><input type="checkbox" value="chat" checked>聊天记录</label></fieldset>
-              <div class="setting-actions"><button id="exportDataBtn" class="secondary-button" type="button">导出备份</button><button id="importDataBtn" class="secondary-button" type="button">导入备份</button></div>
-              <div id="dataBackupProgress" class="backup-progress is-hidden" role="status" aria-live="polite"><div><strong id="dataBackupProgressLabel">正在准备备份</strong><output id="dataBackupProgressPercent">0%</output></div><progress id="dataBackupProgressBar" max="100" value="0"></progress><small id="dataBackupProgressDetail">等待服务器开始传输</small></div>
-              <input id="importDataInput" class="visually-hidden" type="file" accept="application/json,.json,application/vnd.syncwatch.backup,.swbackup">
-              <p id="dataBackupStatus" class="setting-status"></p>
-            </div>
-
-             <div class="settings-card" data-management-panel="room"><div class="settings-title"><div><h3>房间设置</h3><p id="managementRoomContext" class="form-hint">当前修改房间：--</p></div></div><label>房间名称<input id="roomNameInput" maxlength="40" value="私人影院"></label><label>最多人数<input id="maxUsersInput" type="number" min="2" max="100" value="8"></label><label class="check-line"><input id="roomAllowGuests" type="checkbox" checked> 允许游客进入（关闭后仅正式成员可加入）</label><label class="check-line"><input id="uploadApprovalToggle" type="checkbox"> 新上传文件需审核</label><button id="saveRoomBtn" class="secondary-button" type="button">保存房间设置</button></div>
-            <div id="roomCopyCard" class="settings-card" data-management-panel="room"><h3>申请复制其他房间</h3><p>输入来源房间号。源房主同意后，系统会为当前账号新建一份独立副本，并复制配置、队列、聊天和媒体文件。</p><label>来源房间号<input id="roomCopySourceId" maxlength="32" placeholder="例如 FAMILY01"></label><label>副本房间名称<input id="roomCopyTargetName" maxlength="40" placeholder="留空时沿用原房间名称"></label><label>申请说明<textarea id="roomCopyReason" maxlength="240" rows="3" placeholder="向源房主说明复制用途"></textarea></label><button id="requestRoomCopyBtn" class="secondary-button" type="button">发送复制申请</button><p id="roomCopyStatus" class="setting-status" role="status"></p><div id="roomCopyRequestList" class="registration-request-list"><p class="muted">暂无房间复制申请</p></div></div>
-            <div id="roomMigrationCard" class="settings-card danger-zone is-hidden" data-management-panel="rooms"><h3>超级管理员一键迁移覆盖</h3><p>把来源房间的全部配置、聊天和媒体复制覆盖到目标房间；来源房间保持不变，目标房间原数据会被替换并支持失败回滚。</p><div class="setting-actions"><label>来源房间<select id="roomMigrationSource"><option value="">选择来源房间</option></select></label><label>目标房间<select id="roomMigrationTarget"><option value="">选择目标房间</option></select></label></div><button id="migrateRoomBtn" class="danger-button" type="button">确认迁移覆盖…</button><p id="roomMigrationStatus" class="setting-status" role="status"></p></div>
-            <div id="roomStorageCard" class="settings-card" data-management-panel="room"><h3>房间存储</h3><p id="roomStorageSummary" class="muted">正在读取房间存储…</p></div>
-            <div class="settings-card" data-management-panel="room"><div class="settings-title"><div><h3>上传限制</h3><p>默认视频上传不限制文件大小、时长或常见视频格式；填写数值后仅限制新上传任务。</p></div><button id="uploadLimitTutorialBtn" class="text-button" type="button">使用教程</button></div><div class="setting-actions upload-size-limit-row"><label>文件下限<input id="uploadMinValue" type="number" min="0" step="0.01" value="0"><select id="uploadMinUnit" aria-label="文件下限单位"><option value="KB">KB</option><option value="MB" selected>MB</option><option value="GB">GB</option><option value="TB">TB</option></select></label><label>文件上限<input id="uploadLimitMb" type="number" min="0" step="0.01" value="0"><select id="uploadMaxUnit" aria-label="文件上限单位"><option value="KB">KB</option><option value="MB" selected>MB</option><option value="GB">GB</option><option value="TB">TB</option></select></label></div><label>最长上传请求（秒，0 不限）<input id="uploadTimeLimit" type="number" min="0" step="1" value="0"></label><label>最长视频时长（秒，0 不限）<input id="uploadVideoDurationLimit" type="number" min="0" step="1" value="0"></label><label class="check-line"><input id="allowTextUploadsToggle" type="checkbox" checked> 允许上传安全文本并同步阅读（单文件最大 10MB）</label><button id="saveUploadLimitsBtn" class="secondary-button" type="button">保存上传限制</button></div>
-            <div class="settings-card" data-management-panel="permissions"><h3>成员权限</h3><select id="permissionUser"><option value="">选择成员</option></select><label>权限组<select id="permissionGroup"><option value="member">成员</option></select></label><label class="check-line"><input id="permAdministrator" type="checkbox"> 直接赋予管理员</label><div class="permission-grid"><label class="check-line"><input id="permControl" type="checkbox"> 控制播放与倍速</label><label class="check-line"><input id="permSeek" type="checkbox"> 快进、后退和拖动进度</label><label class="check-line"><input id="permUpload" type="checkbox"> 上传影片</label><label class="check-line"><input id="permDelete" type="checkbox"> 删除影片</label><label class="check-line"><input id="permShareScreen" type="checkbox"> 共享屏幕</label><label class="check-line"><input id="permShareAudio" type="checkbox"> 共享电脑音源</label><label class="check-line"><input id="permShareWeb" type="checkbox"> 共享网址</label><label class="check-line"><input id="permVoiceChat" type="checkbox" checked> 实时语音</label><label class="check-line"><input id="permManageChat" type="checkbox"> 管理聊天</label><label class="check-line"><input id="permManageRoom" type="checkbox"> 管理房间</label><label class="check-line"><input id="permSkipSettings" type="checkbox"> 跳过片头和片尾设置</label><label class="check-line"><input id="permSendNotice" type="checkbox"> 发送屏幕公告</label></div><button id="savePermissionsBtn" class="secondary-button" type="button">保存成员权限</button></div>
-            <div class="settings-card" data-management-panel="permissions"><div class="settings-title"><h3>权限组系统</h3><button id="newPermissionGroupBtn" class="text-button" type="button">新建权限组</button></div><div id="permissionGroupList" class="permission-group-list"></div></div>
-            <div id="applicationRefreshCard" class="settings-card" data-management-panel="applications"><div class="settings-title"><div><h3>用户申请中心</h3><p>一次读取待审核上传、多账号注册申请和建房额度申请。</p></div><button id="refreshAllApplicationsBtn" class="secondary-button" type="button">一键刷新全部申请</button></div><p id="applicationRefreshStatus" class="setting-status">等待刷新</p></div>
-            <div id="loginLimitRequestCard" class="settings-card" data-management-panel="applications"><div class="settings-title"><div><h3>登录限制解除申请</h3><p>只有内置 admin 可以处理。批准后清除该账号与来源地址的当前登录失败限制。</p></div></div><div id="loginLimitRequestList" class="registration-request-list"><p class="muted">暂无待处理申请</p></div></div>
-            <div id="loginConcurrencyRequestCard" class="settings-card" data-management-panel="applications"><div class="settings-title"><div><h3>多设备登录申请</h3><p>用户在达到设备上限后提交申请；批准后仅为该账号提高同时登录设备数。</p></div></div><div id="loginConcurrencyRequestList" class="registration-request-list"><p class="muted">暂无待处理申请</p></div></div>
-            <div class="settings-card" data-management-panel="room"><div class="settings-title"><h3>待审核上传</h3><button id="refreshPendingBtn" class="text-button" type="button">刷新</button></div><div id="pendingList" class="pending-list"><p class="muted">暂无</p></div></div>
-            <div class="settings-card" data-management-panel="chat"><div class="management-command-grid"><button id="managementChatManageBtn" class="management-command" type="button"><strong>聊天记录管理</strong><small>管理聊天、私聊、弹幕、语音和图片</small></button><button id="managementOperationHistoryBtn" class="management-command" type="button"><strong>操作历史</strong><small>查看审计记录和可撤回操作</small></button></div></div>
-            <div id="serverLogsCard" class="settings-card is-hidden" data-management-panel="server"><div class="settings-title"><div><h3>服务器操作日志</h3><p>超级管理员或服务器主机可查看，支持按账户名、类别、级别和关键字筛选。</p></div><button id="refreshServerLogsBtn" class="secondary-button" type="button">刷新日志</button></div><div class="manage-toolbar server-log-toolbar"><label>账户名字模糊搜索<input id="serverLogAccountQuery" type="search" maxlength="120" placeholder="账号或显示名字"></label><label>类别<select id="serverLogCategory"><option value="">全部</option><option value="server">服务器</option><option value="operation">操作</option></select></label><label>级别<select id="serverLogLevel"><option value="">全部</option><option value="info">信息</option><option value="warn">警告</option><option value="error">错误</option></select></label><input id="serverLogQuery" type="search" maxlength="120" placeholder="搜索动作、房间号或摘要"></div><div id="serverLogList" class="manage-list"><p class="muted">验证服务器管理员后加载日志</p></div></div>
-            <div class="settings-card" data-management-panel="accounts"><div class="settings-title"><div><h3>注册账号管理</h3><p>显示账号、注册 IP、最近 IP 和设备名称；在线状态会实时更新。密码仅以不可逆哈希保存，管理员无法查看明文。</p></div><div class="settings-title-actions"><button id="openAccountOverviewBtn" class="secondary-button" type="button">账号总览</button><button id="accountAuditLogBtn" class="secondary-button" type="button">账户日志</button><button id="showSuperAdminAccountsBtn" class="secondary-button" type="button" aria-pressed="false">仅看超级管理员</button><button id="refreshAccountsBtn" class="text-button" type="button">刷新</button></div></div><div class="account-filter-toolbar"><label class="admin-search-field">搜索账号<input id="accountAdminSearch" type="search" placeholder="按账号、名称、邮箱、备注或 IP 模糊搜索"></label><label>在线状态<select id="accountAdminPresence"><option value="all">全部状态</option><option value="online">仅在线</option><option value="offline">仅离线</option></select></label><label>姓名排序<select id="accountAdminSort"><option value="name-asc">名称 A-Z</option><option value="name-desc">名称 Z-A</option><option value="online-first">在线优先</option><option value="registered-desc">最近注册</option></select></label><label>视图模式<select id="accountViewMode"><option value="cards">卡片视图</option><option value="compact">紧凑列表</option><option value="table">表格视图</option></select></label></div><div id="accountAdminList" class="account-admin-list view-cards"><p class="muted">加载管理设置后显示</p></div></div>
-            <div id="accountNumberPolicyCard" class="settings-card is-hidden" data-management-panel="accounts"><div class="settings-title"><div><h3>账户编号规则</h3><p>新注册账号会按规则自动编号，也可以为单个账号修改编号。编号仅用于管理识别，不会改变登录账号。</p></div></div><div class="setting-actions"><label>编号前缀<input id="accountIdPolicyPrefix" maxlength="12" value="SW"></label><label>分隔符<input id="accountIdPolicySeparator" maxlength="3" value="-"></label><label>数字位数<input id="accountIdPolicyDigits" type="number" min="3" max="12" value="6"></label><label>下一个编号<input id="accountIdPolicyNextNumber" type="number" min="1" max="999999999999" value="1"></label></div><button id="saveAccountIdPolicyBtn" class="secondary-button" type="button">保存编号规则</button><p id="accountIdPolicyStatus" class="setting-status"></p></div>
-            <div id="globalRoomDashboardCard" class="settings-card" data-management-panel="rooms"><div class="settings-title"><div><h3>全部房间控制台</h3><p>查看在线成员、设备、当前影片，并对选中或全部房间执行批量管理。</p></div><button id="refreshGlobalRoomsBtn" class="secondary-button" type="button">刷新房间</button></div><div id="currentRoomBanner" class="current-room-banner is-hidden"></div><label class="admin-search-field">搜索房间<input id="globalRoomSearch" type="search" placeholder="按房间号、名称、房主或备注模糊搜索"></label><div class="bulk-room-toolbar"><label class="check-line"><input id="selectAllRooms" type="checkbox"> 全选当前列表</label><label class="room-storage-bulk-control">房间空间上限（MB）<input id="globalRoomStorageLimitMb" type="number" min="0" max="10485760" step="1" inputmode="numeric" placeholder="0 表示不限"></label><button id="applyGlobalRoomStorageLimitBtn" class="secondary-button" type="button" disabled>应用空间上限</button><button id="batchStopRoomsBtn" class="secondary-button" type="button" disabled>批量停止播放</button><button id="batchRequireRoomPasswordsBtn" class="secondary-button" type="button" disabled>批量要求设置密码</button><button id="batchBanRoomsBtn" class="warning-button" type="button" disabled>批量封禁</button><button id="batchRenameRoomsBtn" class="secondary-button" type="button" disabled>批量改名</button><button id="batchRenameRoomIdsBtn" class="secondary-button" type="button" disabled>批量改房间号</button><button id="deleteSelectedRoomsBtn" class="danger-button" type="button" disabled>批量永久删除</button></div><p class="form-hint">空间上限只应用到所选房间；保存后应通知对应房间与房主。0 表示不限制。</p><div id="globalRoomList" class="global-room-list"><p class="muted">使用超级管理员或服务器管理员身份加载后显示</p></div></div>
-            <div class="settings-card" data-management-panel="accounts"><div class="settings-title"><h3>多账号注册申请</h3><label class="view-mode-select">视图模式<select id="registrationViewMode"><option value="cards">卡片视图</option><option value="compact">紧凑列表</option><option value="table">表格视图</option></select></label><button id="refreshRegistrationBtn" class="text-button" type="button">刷新</button></div><div class="queue-bulk-toolbar"><label class="check-line"><input id="registrationRequestSelectAll" type="checkbox"> 全选当前申请</label><span id="registrationRequestSelectionCount">已选 0 条</span><button id="deleteSelectedRegistrationRequestsBtn" class="danger-button" type="button" disabled>批量删除记录</button></div><div id="registrationRequestList" class="registration-request-list view-cards"><p class="muted">暂无待处理申请</p></div></div>
-            <div class="settings-card" data-management-panel="accounts"><div class="settings-title"><h3>建房额度申请</h3><button id="refreshRoomQuotaBtn" class="text-button" type="button">刷新</button></div><div id="roomQuotaRequestList" class="registration-request-list"><p class="muted">暂无待处理申请</p></div></div>
-            <div class="settings-card" data-management-panel="accounts"><h3>注册 IP 白名单</h3><div class="setting-actions"><input id="registrationWhitelistInput" placeholder="例如 192.168.1.20"><button id="addRegistrationWhitelistBtn" class="secondary-button" type="button">添加</button></div><div id="registrationWhitelistList" class="registration-whitelist-list"></div></div>
-            <div class="settings-card" data-management-panel="room"><h3>房间访问密码</h3><input id="accessPassword" type="password" maxlength="72" placeholder="留空表示关闭"><button id="setAccessPasswordBtn" class="secondary-button" type="button">保存访问密码</button></div>
-            <div id="dissolveRoomCard" class="settings-card danger-zone is-hidden" data-management-panel="room"><h3>解散房间</h3><p>可选择存档并保留影片、聊天、播放队列与进度，或彻底删除本房间数据。</p><button id="dissolveRoomBtn" class="danger-button" type="button">解散房间…</button></div>
-            <div class="settings-card" data-management-panel="server"><h3>修改管理员密码</h3><input id="newAdminPassword" type="password" placeholder="新密码至少 8 位"><button id="changeAdminPasswordBtn" class="secondary-button" type="button">修改管理员密码</button></div>
-            <div id="factoryResetCard" class="settings-card danger-zone is-hidden" data-management-panel="server"><h3>恢复出厂设置</h3><p>清空全部账户、房间、上传媒体、聊天、服务器配置和本软件产生的缓存。此操作不可撤销。</p><button id="factoryResetBtn" class="danger-button" type="button">恢复出厂设置…</button></div>
-            <div class="settings-card" data-management-panel="accounts"><div class="settings-title"><h3>封禁列表</h3><button id="refreshBlacklistBtn" class="text-button" type="button">刷新</button></div><div id="blacklistContent" class="blacklist"><p class="muted">加载管理设置后显示</p></div></div>
-          </section>
-        </aside>
-      </div>
-    </section>
-  </main>
-
-  <aside id="liveVoiceFloating" class="live-voice-floating is-hidden" aria-live="polite" aria-label="实时语音悬浮控制">
-    <header><span class="voice-live-dot" aria-hidden="true"></span><strong>实时语音</strong><button id="voiceFloatingCollapseBtn" class="icon-button" type="button" aria-expanded="true" title="折叠语音控制">⌃</button></header>
-    <div class="live-voice-floating-body"><small id="voiceFloatingStatus">语音已连接</small><div><button id="voiceFloatingMuteBtn" class="secondary-button" type="button">麦克风静音</button><button id="voicePushToTalkBtn" class="secondary-button" type="button" title="按住期间临时开麦">按住开麦</button><button id="voiceFloatingLeaveBtn" class="danger-button" type="button">退出语音</button></div></div>
-  </aside>
-
-  <div id="copyrightModal" class="modal is-hidden"><div class="modal-card"><button id="closeCopyrightBtn" class="modal-close" type="button">×</button><p class="eyebrow">关于软件</p><h2>SyncWatch同步观影</h2><p>版本 <span id="versionText">v2.4.4</span></p><p>仅共享您有权使用的内容。聊天历史和存档房间数据保存在服务器数据目录。</p><p><strong id="copyrightNotice">版权所有 © xuan，保留所有权利。</strong></p></div></div>
-  <div id="accountModal" class="modal is-hidden"><div class="modal-card account-modal-card"><button id="closeAccountBtn" class="modal-close" type="button">×</button><div class="account-layout"><nav id="accountNav" class="account-nav"><button class="active" data-account-page="home" type="button">我的主页</button><button data-account-page="room" type="button">我的房间</button><button data-account-page="media" type="button">我的影片</button><button data-account-page="favorites" type="button">我的收藏</button><button data-account-page="history" type="button">观影记录</button><button data-account-page="devices" type="button">设备管理</button><button data-account-page="friends" type="button">好友</button><button data-account-page="security" type="button">安全设置</button></nav><section id="accountContent" class="account-content"><p class="muted">正在加载账户资料…</p></section></div></div></div>
-
-  <div id="skipSettingsModal" class="modal is-hidden" role="dialog" aria-modal="true" aria-labelledby="skipSettingsTitle"><div class="modal-card skip-settings-card"><button id="closeSkipSettingsBtn" class="modal-close" type="button" aria-label="关闭跳过片头片尾设置">×</button><div class="settings-title"><div><h2 id="skipSettingsTitle">跳过片头和片尾</h2><p>设置保存在当前房间。播放每部视频时，所有成员使用同一规则。</p></div></div><form id="skipSettingsForm" class="skip-settings-form"><label class="check-line"><input id="skipSettingsEnabled" type="checkbox"> 启用自动跳过</label><label>片头跳过秒数<input id="skipIntroSeconds" type="number" min="0" max="3600" step="1" value="0" inputmode="numeric"></label><label>片尾提前跳过秒数<input id="skipOutroSeconds" type="number" min="0" max="3600" step="1" value="0" inputmode="numeric"></label><p id="skipSettingsStatus" class="setting-status" role="status" aria-live="polite">未启用自动跳过</p><div class="setting-actions"><button id="saveSkipSettingsBtn" class="primary-button" type="submit">保存房间设置</button></div></form></div></div>
-
-  <div id="mediaBatchModal" class="modal is-hidden"><div class="modal-card management-modal-card media-batch-modal-card"><button id="closeMediaBatchBtn" class="modal-close" type="button" aria-label="关闭批量移动">×</button><div class="settings-title"><div><p class="eyebrow">影片库管理</p><h2>批量移动影片</h2></div><span id="mediaBatchCount" class="count-pill">已选 0</span></div><div class="manage-toolbar"><label class="search-field">搜索影片<input id="mediaBatchSearch" type="search" placeholder="按名称、分类或上传者筛选"></label><label class="check-line"><input id="mediaBatchSelectAll" type="checkbox"> 全选当前结果</label></div><div id="mediaBatchList" class="manage-list media-batch-list"><p class="muted">正在读取影片…</p></div><div class="media-batch-footer"><label>移动到分类<select id="mediaBatchCategory"><option value="">请选择分类</option></select></label><button id="mediaBatchConfirmBtn" class="primary-button" type="button" disabled>移动所选影片</button></div></div></div>
-
-  <div id="videoManagementModal" class="modal is-hidden"><div class="modal-card management-modal-card video-management-modal-card"><button id="closeVideoManagementBtn" class="modal-close" type="button" aria-label="关闭视频管理">×</button><div class="settings-title"><div><p class="eyebrow">我的影片</p><h2>上传视频管理系统</h2><p class="muted">统一管理预览、批量重命名、分类、备注、收藏、删除和导出。</p></div><div class="manage-actions"><button id="exportVideoManagementBtn" class="secondary-button" type="button">导出</button><button id="importVideoManagementBtn" class="secondary-button" type="button">导入</button><input id="importVideoManagementInput" class="visually-hidden" type="file" accept="application/json"></div></div><div class="manage-toolbar video-management-toolbar"><label>搜索<input id="videoManagementSearch" type="search" placeholder="模糊搜索影片名称、分类、备注"></label><label>分类<select id="videoManagementCategory"><option value="">全部分类</option></select></label><label class="check-line"><input id="videoManagementSelectAll" type="checkbox"> 全选</label><button id="videoManagementBatchRenameBtn" class="secondary-button" type="button">批量重命名</button><button id="videoManagementBatchCategoryBtn" class="secondary-button" type="button">批量分类</button><button id="videoManagementBatchNoteBtn" class="secondary-button" type="button">批量备注</button><button id="videoManagementBatchDeleteBtn" class="danger-button" type="button">批量删除</button></div><section id="videoManagementRenamePanel" class="video-management-rename-panel is-hidden" aria-labelledby="videoManagementRenameTitle"><div class="settings-title"><div><strong id="videoManagementRenameTitle">批量重命名规则</strong><small>模板支持 {name} 原名称、{index} 序号、{ext} 扩展名；模板未写 {ext} 时会自动保留原扩展名。</small></div><button id="closeVideoManagementRenameBtn" class="icon-button" type="button" aria-label="收起批量重命名规则">×</button></div><div class="video-management-rename-grid"><label>名称模板<input id="videoManagementRenameTemplate" value="{name}-{index}{ext}" maxlength="180" spellcheck="false"></label><label>查找文字（可选）<input id="videoManagementRenameFind" maxlength="80" placeholder="先替换原名称中的文字"></label><label>替换为<input id="videoManagementRenameReplacement" maxlength="80" placeholder="留空表示删除查找文字"></label><label>起始序号<input id="videoManagementRenameStart" type="number" min="0" max="999999" value="1"></label><label>序号位数<input id="videoManagementRenamePadding" type="number" min="1" max="8" value="2"></label></div><div id="videoManagementRenamePreview" class="video-management-rename-preview" aria-live="polite"><p class="muted">选择影片后显示重命名预览</p></div><div class="setting-actions"><button id="applyVideoManagementRenameBtn" class="primary-button" type="button">应用到所选影片</button></div></section><section id="videoManagementPreview" class="video-management-preview is-hidden" aria-labelledby="videoManagementPreviewTitle"><div class="settings-title"><div><strong id="videoManagementPreviewTitle">影片预览</strong><small id="videoManagementPreviewMeta">在此窗口内预览，不会更改房间当前播放内容。</small></div><button id="closeVideoManagementPreviewBtn" class="icon-button" type="button" aria-label="关闭影片预览">×</button></div><video id="videoManagementPreviewPlayer" controls playsinline preload="metadata"></video></section><div id="videoManagementList" class="manage-list video-management-list"><p class="muted">暂无上传影片</p></div></div></div>
-
-  <div id="desktopShareModal" class="modal is-hidden"><div class="modal-card management-modal-card desktop-share-modal-card"><button id="closeDesktopShareBtn" class="modal-close" type="button" aria-label="关闭共享画面设置">×</button><div class="settings-title"><div><p class="eyebrow">共享画面</p><h2>桌面共享控制台</h2><p class="muted">根据当前设备能力选择清晰度和帧率，设置会同步到本次共享。</p></div></div><section><div class="settings-grid"><label>分辨率<select id="desktopShareResolution"><option value="native" selected>当前电脑原始分辨率</option><option value="1920x1080">1920 × 1080</option><option value="1600x900">1600 × 900</option><option value="1280x720">1280 × 720</option><option value="960x540">960 × 540</option></select></label><label>帧率<select id="desktopShareFps"><option value="device" selected>当前设备最高刷新率</option><option value="15">15 FPS</option><option value="24">24 FPS</option><option value="30">30 FPS</option><option value="60">60 FPS</option><option value="120">120 FPS</option><option value="144">144 FPS</option><option value="165">165 FPS</option><option value="240">240 FPS</option></select></label><label>画质<select id="desktopShareQuality"><option value="balanced">均衡</option><option value="high">高清</option><option value="ultra" selected>极致</option></select></label><label class="check-line"><input id="desktopShareSystemAudio" type="checkbox" checked> 共享系统声音</label></div><p id="desktopShareActualStatus" class="setting-status">将请求当前设备的原生分辨率与最高刷新率；开始后显示系统实际授予值。</p><button id="desktopShareStartBtn" class="primary-button" type="button">开始共享当前桌面</button></section></div></div>
-
-  <div id="friendChatModal" class="modal is-hidden"><div class="modal-card friend-chat-modal-card"><button id="closeFriendChatBtn" class="modal-close" type="button">×</button><div class="settings-title"><div><p class="eyebrow">好友私聊</p><h2 id="friendChatTitle">好友对话</h2></div><div class="manage-actions"><button id="friendChatFloatingBtn" class="secondary-button" type="button" aria-pressed="true">关闭悬浮提示</button><button id="manageFriendChatBtn" class="secondary-button" type="button">管理记录</button><button id="clearFriendChatBtn" class="danger-text-button" type="button">清空记录</button></div></div><div id="friendChatBatchBar" class="friend-chat-batch-bar is-hidden"><label class="check-line"><input id="friendChatSelectAll" type="checkbox"> 全选当前记录</label><button id="deleteFriendChatSelectedBtn" class="danger-button" type="button" disabled>删除所选</button></div><div id="friendChatHistory" class="friend-chat-history"></div><div id="friendChatReplyPreview" class="friend-chat-reply-preview is-hidden"><div><strong>正在回复</strong><span id="friendChatReplyText"></span></div><button id="cancelFriendChatReplyBtn" class="icon-button" type="button" aria-label="取消引用">×</button></div><form id="friendChatForm" class="chat-form friend-chat-form"><input id="friendChatInput" maxlength="500" placeholder="发送消息或表情…"><button id="friendChatEmojiBtn" class="icon-button" type="button" title="表情">☺</button><button id="friendChatImageBtn" class="icon-button" type="button" title="发送图片">▧</button><input id="friendChatImageInput" class="visually-hidden" type="file" accept="image/jpeg,image/png,image/webp,image/gif"><button class="primary-button" type="submit">发送</button></form><div class="emoji-toolbar friend-chat-emoji-toolbar"><label>表情分类<select id="friendChatEmojiCategory"><option value="all">全部表情</option><option value="faces">表情</option><option value="people">人物</option><option value="animals">动物</option><option value="food">食物</option><option value="activity">活动</option><option value="objects">物品</option><option value="symbols">符号</option></select></label><button id="friendChatEmojiCollapseBtn" class="text-button" type="button">收起表情</button><div id="friendChatEmojiBar" class="emoji-bar friend-chat-emoji-bar is-hidden"></div></div><div id="friendChatContextMenu" class="chat-context-menu friend-chat-context-menu is-hidden" role="menu"><button data-friend-message-action="reply" type="button">引用回复</button><button data-friend-message-action="delete" class="danger-text-button" type="button">删除这条</button></div></div></div>
-  <div id="createRoomModal" class="modal is-hidden"><div class="modal-card"><button id="closeCreateRoomBtn" class="modal-close" type="button" aria-label="关闭新建房间">×</button><p class="eyebrow">新建房间</p><h2>新建观影房间</h2><p class="muted">房间号规则由服务器管理员设置；未启用规则时可使用 4-32 位大写字母或数字，留空时系统会自动生成。</p><p id="roomQuotaStatus" class="setting-status"></p><form id="createRoomForm" class="modal-form"><label>房间名称<input id="newRoomName" maxlength="40" value="私人影院" placeholder="给房间起个名字"></label><label>自定义房间号（选填）<input id="newRoomId" maxlength="32" autocomplete="off" placeholder="例如 MOVIE88"></label><label>房间密码（选填）<input id="newRoomPassword" type="password" maxlength="72" autocomplete="new-password" placeholder="留空表示无需密码"></label><label>最多人数<input id="newRoomMaxUsers" type="number" min="2" max="100" value="8"></label><button class="primary-button full" type="submit">创建并进入房间</button><button id="requestRoomQuotaBtn" class="secondary-button full" type="button">申请更多建房数量</button></form></div></div>
-  <div id="managementHubModal" class="modal is-hidden"><div class="modal-card management-hub-card"><button id="closeManagementHubBtn" class="modal-close" type="button">×</button><div class="management-hub-layout"><nav class="management-nav"><div><p class="eyebrow">管理中心</p><h2>功能合集</h2></div><button data-management-section="room" type="button">房间与上传</button><button data-management-section="rooms" type="button">全部房间</button><button data-management-section="permissions" type="button">成员与权限组</button><button data-management-section="chat" type="button">聊天与记录</button><button data-management-section="accounts" type="button">账户与注册</button><button class="active" data-management-section="server" type="button" data-copy-key="management.server">服务器设置</button><button id="managementSessionLogoutBtn" class="danger-button is-hidden" type="button">退出管理登录</button></nav><div id="managementContentHost" class="management-content"></div></div></div></div>
-  <div id="accountTierEditor" class="modal is-hidden" role="dialog" aria-modal="true" aria-labelledby="accountTierEditorTitle"><div class="modal-card management-editor-modal-card permission-group-editor"><button class="modal-close" data-editor-close="accountTierEditor" type="button" aria-label="关闭账户权限等级编辑窗口">×</button><p class="eyebrow">账户权限等级</p><h2 id="accountTierEditorTitle">查看/编辑等级</h2><label>等级标识<input id="accountTierId" maxlength="32" placeholder="例如 creator_plus"></label><label>等级名称<input id="accountTierName" maxlength="40"></label><div class="setting-actions"><label>上传上限（GB，0 不限）<input id="accountTierUploadGb" type="number" min="0" max="32768" step="0.1" value="10"></label><label>建房数量（0 不限）<input id="accountTierRoomQuota" type="number" min="0" max="9999" value="1"></label></div><label>说明<textarea id="accountTierDescription" maxlength="240" rows="2"></textarea></label><div class="setting-actions"><button id="cancelAccountTierBtn" class="secondary-button" type="button">取消</button><button id="saveAccountTierBtn" class="primary-button" type="button">保存等级</button></div></div></div>
-  <div id="permissionGroupEditor" class="modal is-hidden" role="dialog" aria-modal="true" aria-labelledby="permissionGroupEditorTitle"><div class="modal-card management-editor-modal-card permission-group-editor"><button class="modal-close" data-editor-close="permissionGroupEditor" type="button" aria-label="关闭权限组编辑窗口">×</button><p class="eyebrow">成员与权限</p><h2 id="permissionGroupEditorTitle">查看/编辑权限组</h2><label>组标识<input id="permissionGroupId" maxlength="32" placeholder="例如 family_admin"></label><label>组名称<input id="permissionGroupName" maxlength="40" placeholder="例如 家庭管理员"></label><div class="permission-grid"><label class="check-line"><input id="groupPermControl" type="checkbox"> 控制播放与倍速</label><label class="check-line"><input id="groupPermSeek" type="checkbox"> 快进、后退和拖动进度</label><label class="check-line"><input id="groupPermUpload" type="checkbox"> 上传影片</label><label class="check-line"><input id="groupPermDelete" type="checkbox"> 删除影片</label><label class="check-line"><input id="groupPermShareScreen" type="checkbox"> 共享屏幕</label><label class="check-line"><input id="groupPermShareAudio" type="checkbox"> 共享电脑音源</label><label class="check-line"><input id="groupPermShareWeb" type="checkbox"> 共享网址</label><label class="check-line"><input id="groupPermVoiceChat" type="checkbox" checked> 实时语音</label><label class="check-line"><input id="groupPermManageChat" type="checkbox"> 管理聊天</label><label class="check-line"><input id="groupPermManageRoom" type="checkbox"> 管理房间</label><label class="check-line"><input id="groupPermSkipSettings" type="checkbox"> 跳过片头和片尾设置</label><label class="check-line"><input id="groupPermSendNotice" type="checkbox"> 发送屏幕公告</label></div><div class="setting-actions"><button id="cancelPermissionGroupBtn" class="secondary-button" type="button">取消</button><button id="savePermissionGroupBtn" class="primary-button" type="button">保存权限组</button></div></div></div>
-  <div id="switchRoomModal" class="modal is-hidden"><div class="modal-card switch-room-card"><button id="closeSwitchRoomBtn" class="modal-close" type="button" aria-label="关闭更换房间">×</button><div class="switch-room-heading"><div><h2>更换房间</h2><p class="muted">搜索当前服务器所有可加入的房间，也可以直接输入房间号。</p></div><button id="switchOwnedRoomRefreshBtn" class="secondary-button" type="button">刷新所有房间</button></div><section class="switch-owned-room-section" aria-labelledby="switchOwnedRoomTitle"><div class="switch-owned-room-title"><strong id="switchOwnedRoomTitle">所有可加入的房间</strong><small id="switchOwnedRoomStatus" aria-live="polite">正在读取…</small></div><label class="switch-room-search-label" for="switchRoomSearch">搜索房主、房间号或房间名字</label><input id="switchRoomSearch" class="switch-room-search" type="search" autocomplete="off" placeholder="输入房主名字、房间号或房间名字" aria-describedby="switchOwnedRoomStatus"><div id="switchOwnedRoomList" class="switch-owned-room-list" aria-live="polite"><p class="muted">正在读取所有房间…</p></div></section><div class="switch-room-divider"><span>输入其他房间号</span></div><form id="switchRoomForm" class="modal-form"><label>目标房间号<span class="input-with-action"><input id="switchRoomId" maxlength="32" autocomplete="off" placeholder="请输入房间号"><button id="pasteSwitchRoomIdBtn" class="secondary-button" type="button" title="粘贴房间号">粘贴</button></span></label><label>房间密码（选填）<span class="input-with-action"><input id="switchRoomPassword" type="password" maxlength="72" autocomplete="off"><button id="pasteSwitchRoomPasswordBtn" class="secondary-button" type="button" title="粘贴房间密码">粘贴</button></span></label><button class="primary-button full" type="submit">切换房间</button></form></div></div>
-  <div id="lanScanModal" class="modal is-hidden"><div class="modal-card management-modal-card"><button id="closeLanScanBtn" class="modal-close" type="button">×</button><div class="settings-title"><div><p class="eyebrow">房间发现</p><h2>可加入的房间</h2></div><button id="refreshLanScanBtn" class="secondary-button" type="button">刷新房间</button></div><p class="muted">当前服务器所有创建的房间（不包括离线房间）</p><label class="room-discovery-search">搜索房间名或房主<input id="lanRoomSearch" type="search" maxlength="80" autocomplete="off" placeholder="输入房间名、房主名字或账号" aria-label="搜索扫描到的房间"></label><div class="manage-toolbar lan-scan-toolbar is-hidden"><label class="check-line"><input id="lanScanSelectAll" type="checkbox"> 全选本机房间</label><button id="deleteSelectedLanRoomsBtn" class="danger-button" type="button" disabled>删除所选房间</button></div><div id="lanRoomList" class="manage-list"><p class="muted">正在刷新在线房间…</p></div></div></div>
-  <div id="chatManageModal" class="modal is-hidden"><div class="modal-card management-modal-card chat-management-card"><button id="closeChatManageBtn" class="modal-close" type="button" aria-label="关闭聊天记录管理">×</button><div class="settings-title chat-management-title"><div><p class="eyebrow">记录管理</p><h2>聊天、私聊与弹幕管理</h2></div><button id="chatManageFullscreenBtn" class="secondary-button" type="button" aria-pressed="false" title="全屏查看聊天记录">全屏查看</button></div><div class="manage-toolbar chat-filter-toolbar"><details id="chatManageUsersFilter" class="multi-filter"><summary id="chatManageUsersSummary">全部账户</summary><div id="chatManageUsers" class="multi-filter-options" aria-label="筛选一个或多个成员"></div></details><label>消息类型<select id="chatManageType"><option value="">全部类型</option><option value="public">聊天</option><option value="private">私聊</option><option value="danmaku">弹幕</option><option value="image">图片</option><option value="voice">语音</option><option value="announcement">公告</option></select></label><label>开始日期<input id="chatManageDateFrom" type="date"></label><label>结束日期<input id="chatManageDateTo" type="date"></label><label class="chat-query-field">内容搜索<input id="chatManageQuery" type="search" maxlength="100" placeholder="模糊搜索内容、姓名或账号"></label><div class="manage-actions"><button id="chatClearFiltersBtn" class="secondary-button" type="button">重置筛选</button><button id="chatClearUserBtn" class="danger-button" type="button" disabled>清空筛选记录</button><button id="chatClearAllBtn" class="danger-button" type="button">清空全部记录</button></div></div><select id="chatManageUser" class="visually-hidden" aria-hidden="true"><option value="">全部账户</option></select><div id="chatManageList" class="manage-list" aria-live="polite"><p class="muted">正在等待加载聊天记录…</p></div></div></div>
-  <div id="operationHistoryModal" class="modal is-hidden"><div class="modal-card management-modal-card"><button id="closeOperationHistoryBtn" class="modal-close" type="button" aria-label="关闭操作历史">×</button><div class="settings-title"><div><p class="eyebrow">操作记录</p><h2>操作历史与回溯</h2></div><button id="refreshOperationHistoryBtn" class="secondary-button" type="button">刷新记录</button></div><p class="muted">可回溯的操作会显示撤回按钮；可按关键字和范围筛选并批量删除审计记录。</p><div class="manage-toolbar operation-history-toolbar"><input id="operationHistoryQuery" type="search" placeholder="搜索操作、账号、摘要"><select id="operationHistoryScope"><option value="">全部分类</option><option value="room">房间</option><option value="server">服务器</option><option value="account">账户</option></select><label class="check-line"><input id="operationHistorySelectAll" type="checkbox"> 全选结果</label><button id="deleteSelectedOperationsBtn" class="danger-button" type="button" disabled>删除所选</button></div><div id="operationHistoryList" class="manage-list operation-history-list" aria-live="polite"><p class="muted">正在等待加载操作记录…</p></div></div></div>
-  <div id="roomMediaPreviewModal" class="modal is-hidden" role="dialog" aria-modal="true" aria-labelledby="roomMediaPreviewTitle"><div class="modal-card management-modal-card room-media-preview-card"><button id="closeRoomMediaPreviewBtn" class="modal-close" type="button" aria-label="关闭房间影片预览">×</button><div class="settings-title"><div><p class="eyebrow">跨房间预览</p><h2 id="roomMediaPreviewTitle">房间影片</h2><p class="muted">服务器和管理员可勾选影片后批量删除或禁止同名影片再次上传；操作结果会通知对应房间与房主。</p></div></div><div class="manage-toolbar room-media-preview-toolbar"><label class="check-line"><input id="roomMediaPreviewSelectAll" type="checkbox"> 全选当前影片</label><button id="roomMediaPreviewBatchDeleteBtn" class="danger-button" type="button" disabled>批量删除影片</button><button id="roomMediaPreviewBanUploadBtn" class="warning-button" type="button" disabled>禁止再次上传</button></div><div class="room-media-preview-layout"><div id="roomMediaPreviewList" class="manage-list" aria-live="polite"></div><video id="roomMediaPreviewPlayer" controls preload="metadata" playsinline></video></div><p id="roomMediaPreviewActionStatus" class="setting-status" role="status" aria-live="polite"></p></div></div>
-  <div id="audioSourceModal" class="modal is-hidden"><div class="modal-card management-modal-card audio-source-card"><button id="closeAudioSourceBtn" class="modal-close" type="button" aria-label="关闭音源共享">×</button><p class="eyebrow">同步伴奏</p><h2>共享电脑程序音源</h2><p class="muted">桌面客户端会自动扫描当前运行的程序。选择汽水音乐等程序后会直接捕获对应窗口，并通过系统回环音频同步给所有成员。</p><div class="audio-source-grid"><label>伴奏来源<select id="audioSourcePlatform"><option value="system">当前电脑 / 系统选择器</option><option value="netease">网易云音乐</option><option value="qqmusic">QQ 音乐</option><option value="kugou">酷狗音乐</option><option value="qishui">汽水音乐</option></select></label><label>同步音量<input id="audioSourceVolume" type="range" min="0" max="1" step="0.01" value="0.8"><output id="audioSourceVolumeText">80%</output></label></div><p id="audioSourceStatus" class="setting-status">当前未共享音源</p><div class="setting-actions"><button id="refreshAudioSourcesBtn" class="secondary-button" type="button">重新扫描程序</button><button id="startAudioSourceBtn" class="primary-button" type="button">选择程序并开始放歌</button><button id="stopAudioSourceBtn" class="danger-button" type="button" disabled>停止放歌</button></div></div></div>
-  <div id="webShareModal" class="modal is-hidden"><div class="modal-card web-share-card"><button id="closeWebShareBtn" class="modal-close" type="button" aria-label="关闭网页共享">×</button><div class="web-share-heading"><div><h2>同步网页观影</h2><p class="muted">输入任意 HTTP/HTTPS 网页，打开后立即共享浏览器标签页或窗口，房间成员看到同一实时画面和操作。</p></div></div><div class="web-share-actions"><button id="clearWebShareBtn" class="secondary-button" type="button">清空画面</button><button id="shareWebWindowBtn" class="primary-button" type="button">共享当前网页画面</button></div><div class="web-address-bar"><input id="webUrlInput" type="text" inputmode="url" value="" placeholder="输入或粘贴完整网址" aria-label="网页地址"><div class="web-address-actions"><button id="pasteWebUrlBtn" class="secondary-button" type="button">粘贴</button><button id="openWebUrlBtn" class="secondary-button" type="button">兼容预览网页</button><button id="shareWebUrlBtn" class="primary-button" type="button">同步观影网址（实时画面）</button><button id="probeWebUrlBtn" class="secondary-button" type="button">识别媒体</button></div></div><p id="webShareStatus" class="setting-status"></p><div id="webProbeResults" class="web-probe-results is-hidden"></div><div class="web-preview-stage"><section id="webShareEmpty" class="web-share-empty"><span aria-hidden="true">▣</span><div><strong>输入网址后开始同步观影</strong><ol><li>支持任意 HTTP/HTTPS 网页，包括需要登录、跨域或禁止内嵌的站点。</li><li>点击“同步观影网址”会打开网页并弹出系统选择器，请选择刚打开的标签页或窗口。</li><li>选择后房间成员接收同一实时画面；需要声音时在系统选择器勾选共享音频。</li><li>受 DRM 或系统保护的窗口可能显示黑屏，这是浏览器安全限制。</li><li>“兼容预览网页”只在本机 iframe 中独立浏览，不能同步点击、滚动或播放状态。</li></ol></div></section><iframe id="webFrame" class="web-frame is-hidden" src="about:blank" title="网页兼容预览" sandbox="allow-forms allow-scripts allow-same-origin allow-popups allow-presentation"></iframe></div></div></div>
-  <div id="themeModal" class="modal is-hidden"><div class="modal-card theme-modal-card"><button id="closeThemeBtn" class="modal-close" type="button" aria-label="关闭界面风格">×</button><div class="theme-modal-heading"><div><h2>界面风格</h2><p class="muted">原版保持默认。切换只改变视觉布局和配色，不改变房间、播放或管理功能。</p></div><div class="theme-modal-actions"><button id="syncThemeBtn" class="secondary-button is-hidden" type="button">同步当前风格</button><button id="resetThemeBtn" class="secondary-button" type="button">恢复原版</button></div></div><section class="settings-card theme-font-settings" aria-labelledby="themeFontTitle"><div class="settings-title"><div><h3 id="themeFontTitle">当前主题字体</h3><p>从 50 种常用字体预设中搜索并应用，只影响当前设备。</p></div><button id="resetThemeFontBtn" class="text-button" type="button">恢复主题字体</button></div><label>模糊搜索字体<input id="themeFontSearch" type="search" maxlength="40" placeholder="输入中文名、英文名或字体类型"></label><label>字体预设<select id="themeFontSelect" aria-describedby="themeFontStatus"></select></label><div class="setting-actions"><button id="applyThemeFontBtn" class="primary-button" type="button">应用字体</button></div><p id="themeFontStatus" class="setting-status" role="status">使用当前主题默认字体</p></section><section id="themeSyncTargets" class="theme-sync-targets is-hidden" aria-label="风格同步对象"><div class="segmented-control"><label><input id="themeSyncAll" type="radio" name="themeSyncScope" value="all" checked><span>全部成员</span></label><label><input id="themeSyncSelected" type="radio" name="themeSyncScope" value="selected"><span>指定成员</span></label></div><div id="themeSyncMemberList" class="theme-sync-member-list is-hidden"></div></section><div id="themeGrid" class="theme-grid"></div></div></div>
-  <div id="myRoomsModal" class="modal is-hidden"><div class="modal-card management-modal-card"><button id="closeMyRoomsBtn" class="modal-close" type="button">×</button><div class="settings-title"><div><h2 id="myRoomsTitle">我的房间</h2><p id="myRoomsHint" class="muted">验证账号密码后显示您拥有和连接过的房间。</p></div></div><div id="myRoomsList" class="manage-list"><p class="muted">等待验证账号…</p></div><div id="loginRoomReminderControls" class="login-room-reminder-controls is-hidden"><label>下次提醒<select id="loginRoomReminderPreference"><option value="next">下次仍提醒</option><option value="hour">1 小时内不提醒</option><option value="day">1 天内不提醒</option><option value="week">1 周内不提醒</option><option value="month">30 天内不提醒</option><option value="never">永久不提醒</option></select></label><button id="loginTemporaryRoomBtn" class="secondary-button" type="button">进入临时房间</button></div></div></div>
-  <div id="accountOverviewModal" class="modal is-hidden"><div class="modal-card management-modal-card account-overview-card"><button id="closeAccountOverviewBtn" class="modal-close" type="button" aria-label="关闭账号总览">×</button><div class="settings-title"><div><p class="eyebrow">账号与注册</p><h2>全部注册账号</h2><p class="muted">搜索、筛选或排序后，可直接跳转到对应账号明细。</p></div><span id="accountOverviewCount" class="count-pill">0</span></div><div class="account-filter-toolbar"><label class="admin-search-field">搜索账号<input id="accountOverviewSearch" type="search" placeholder="账号、名称、邮箱、备注或 IP"></label><label>在线状态<select id="accountOverviewPresence"><option value="all">全部状态</option><option value="online">仅在线</option><option value="offline">仅离线</option></select></label><label>姓名排序<select id="accountOverviewSort"><option value="name-asc">名称 A-Z</option><option value="name-desc">名称 Z-A</option><option value="online-first">在线优先</option><option value="registered-desc">最近注册</option></select></label></div><div id="accountOverviewList" class="account-overview-list"><p class="muted">正在读取账号…</p></div></div></div>
-  <div id="accountAuditLogModal" class="modal is-hidden" role="dialog" aria-modal="true" aria-labelledby="accountAuditLogTitle"><div class="modal-card management-modal-card account-audit-log-card"><button id="closeAccountAuditLogBtn" class="modal-close" type="button" aria-label="关闭账户日志">×</button><div class="settings-title"><div><p class="eyebrow">账户与注册</p><h2 id="accountAuditLogTitle">账户注册与登录日志</h2><p class="muted">记录注册、登录和注销事件；支持搜索、分类筛选与批量删除。</p></div><button id="refreshAccountAuditLogsBtn" class="secondary-button" type="button">刷新日志</button></div><div class="manage-toolbar account-audit-toolbar"><label class="search-field">模糊搜索<input id="accountAuditLogSearch" type="search" maxlength="100" placeholder="账号、名字、IP、设备或摘要"></label><label>事件分类<select id="accountAuditLogType"><option value="">全部事件</option><option value="register">注册</option><option value="login">登录</option><option value="logout">注销</option></select></label><label class="check-line"><input id="accountAuditLogSelectAll" type="checkbox"> 全选结果</label><button id="deleteSelectedAccountAuditLogsBtn" class="danger-button" type="button" disabled>删除所选</button></div><div id="accountAuditLogList" class="manage-list account-audit-log-list" aria-live="polite"><p class="muted">点击刷新读取账户日志。</p></div></div></div>
-  <div id="memberProfileModal" class="modal is-hidden"><div class="modal-card member-profile-card"><button id="closeMemberProfileBtn" class="modal-close" type="button" aria-label="关闭成员资料">×</button><div id="memberProfileContent"><p class="muted">正在读取成员资料…</p></div></div></div>
-  <div id="locationAuthorizationsModal" class="modal is-hidden"><div class="modal-card management-modal-card location-authorizations-card"><button id="closeLocationAuthorizationsBtn" class="modal-close" type="button" aria-label="关闭位置授权清单">×</button><div class="settings-title"><div><p class="eyebrow">位置权限</p><h2>已授权位置的成员</h2></div><button id="refreshLocationAuthorizationsBtn" class="secondary-button" type="button">刷新</button></div><div id="locationAuthorizationsList" class="manage-list"><p class="muted">正在读取授权状态…</p></div></div></div>
-  <div id="adminContactModal" class="modal is-hidden"><div class="modal-card"><button id="closeAdminContactBtn" class="modal-close" type="button">×</button><h2 id="adminContactTitle">联系服务器管理员</h2><p id="adminContactNoteDisplay" class="muted"></p><div id="adminContactList" class="contact-list"></div></div></div>
-  <div id="tunnelTutorialModal" class="modal is-hidden" role="dialog" aria-modal="true" aria-labelledby="tunnelTutorialTitle"><div class="modal-card tunnel-tutorial-card"><button id="closeTunnelTutorialBtn" class="modal-close" type="button" aria-label="关闭公网访问教程">×</button><p class="eyebrow">公网访问教程</p><h2 id="tunnelTutorialTitle">让外网设备加入当前服务器</h2><div class="tunnel-tutorial-content"><section><h3>一、临时公网地址（推荐首次使用）</h3><ol><li>在“公网访问”中选择“临时公网地址”。</li><li>无需填写令牌或域名，直接点击“开启公网访问”。</li><li>等待状态显示“已开启”并出现绿色可用地址。</li><li>点击“分享公网地址”或“分享房间”，系统会自动附带当前房间号。</li></ol><div class="tutorial-example"><strong>分享示例</strong><code>https://example.trycloudflare.com/ADMIN</code></div><p>临时地址每次重新开启可能变化，适合临时观影和快速测试。运行期间即使延迟探测暂时超时，程序也会保持当前地址，不会主动重启隧道。</p></section><section><h3>二、稳定隧道（固定域名）</h3><ol><li>先在 Cloudflare Zero Trust 创建 Tunnel，并把域名指向该 Tunnel。</li><li>复制 Tunnel Token，在软件中选择“稳定隧道”。</li><li>“Cloudflare Tunnel 令牌”填写完整令牌；“已绑定地址”填写站点根地址。</li><li>点击“开启公网访问”，验证成功后即可使用固定域名。</li></ol><div class="tutorial-example"><strong>填写示例</strong><span>令牌：<code>eyJhIjoi...完整令牌...</code></span><span>公网地址：<code>https://watch.example.com</code></span></div><p>公网地址只填写根地址，不要填写房间号、路径、查询参数、用户名或密码。</p></section><section><h3>三、房间与播放检查</h3><ul><li>建议为公开房间设置访问密码，再把带房间号的地址发送给成员。</li><li>公网状态会显示延迟；探测波动会保持当前地址，只有 cloudflared 进程真正退出才会显示运行异常。</li><li>公网网页客户端默认使用原画；网络受限时可在播放器中手动切换流畅版或自动模式，已保存的清晰度选择仍会保留。</li><li>视频需要支持 HTTP Range。服务器本地影片会自动提供 Range，COS/OSS 直链也必须允许跨域和 Range。</li><li>连接不上时，先点击“关闭”强制停止，再重新开启；同时检查系统代理、防火墙和 Cloudflare 域名配置。</li></ul></section></div></div></div>
-  <div id="uploadLimitTutorialModal" class="modal is-hidden" role="dialog" aria-modal="true" aria-labelledby="uploadLimitTutorialTitle"><div class="modal-card upload-limit-tutorial-card"><button id="closeUploadLimitTutorialBtn" class="modal-close" type="button" aria-label="关闭上传限制教程">×</button><p class="eyebrow">房间与上传</p><h2 id="uploadLimitTutorialTitle">上传限制怎么设置</h2><div class="upload-limit-guide"><section><h3>文件大小</h3><p>单位是兆字节（MB）。填写 1024 表示单个文件最大 1 GB；填写 10240 表示最大 10 GB；填写 0 表示不限制单个文件大小。</p></section><section><h3>上传时长</h3><p>单位是秒。填写 3600 表示单次上传最长 1 小时；填写 0 表示不限制上传时间。慢速公网或大体积 4K 影片建议保留更长时间。</p></section><section><h3>推荐设置</h3><p>局域网可设置为 0 / 0。公网服务器建议按磁盘容量限制文件大小，并把时长设置为 7200 秒以上。修改后只影响新开始的上传任务，不会删除已有影片。</p></section><section><h3>上传失败时</h3><p>客户端会对网络中断自动重试，不完整的临时文件不会进入影片库。m3u8 清单必须与分片资源一起可访问；只有清单文件时，其他设备可能无法播放其中引用的分片。</p></section></div><button id="uploadLimitTutorialActionBtn" class="primary-button full" type="button">我知道了</button></div></div>
-  <div id="noticeModal" class="modal is-hidden"><div class="modal-card"><button id="closeNoticeBtn" class="modal-close" type="button">×</button><h2>发送屏幕公告</h2><form id="noticeForm" class="modal-form"><label>公告内容<textarea id="noticeText" maxlength="500" rows="5" required></textarea></label><div class="notice-options"><label>字体<select id="noticeFont"><option value="system">系统字体</option><option value="serif">宋体 / 衬线</option><option value="monospace">等宽字体</option><option value="rounded">圆体</option></select></label><label>停留秒数<input id="noticeDuration" type="number" min="2" max="60" value="8"></label><label>字体大小<input id="noticeFontSize" type="number" min="16" max="72" value="28"></label><label>字体颜色<input id="noticeColor" type="color" value="#ffffff"></label><label id="noticeScopeGroup" class="is-hidden">发送范围<select id="noticeScope"><option value="room">当前房间</option><option value="server">所有在线用户</option></select></label></div><button class="primary-button full" type="submit">发送公告</button><button id="openPermissionsFromNoticeBtn" class="secondary-button full" type="button">打开成员权限设置</button></form></div></div>
-  <div id="conversionProgressModal" class="modal is-hidden"><div class="modal-card management-modal-card conversion-progress-card"><button id="closeConversionProgressBtn" class="modal-close" type="button">×</button><div class="settings-title"><div><h2>媒体处理进度</h2><p class="muted">显示自动检测、兼容转换、速度和预计完成时间。默认只删除记录，不删除源文件。</p></div><button id="refreshConversionProgressBtn" class="secondary-button" type="button">刷新</button></div><div id="conversionProgressSummary" class="conversion-summary" aria-live="polite"><span><small>转换中</small><strong>0</strong></span><span><small>等待转换</small><strong>0</strong></span><span><small>已完成</small><strong>0</strong></span></div><div id="mediaProcessingAdminControls" class="conversion-admin-controls is-hidden"><label class="check-line media-auto-convert-setting"><input id="mediaCompatibilityAutoConvert" type="checkbox" checked> 上传完成后自动生成浏览器兼容版</label><label>同时转换<select id="mediaProcessingConcurrency"><option value="1">1 个任务</option><option value="2">2 个任务</option><option value="3">3 个任务</option><option value="4">4 个任务</option><option value="5">5 个任务</option><option value="6">6 个任务</option><option value="7">7 个任务</option><option value="8">8 个任务</option></select></label><button id="saveMediaProcessingBtn" class="primary-button" type="button">立即应用</button><button id="openConvertedMediaFolderBtn" class="secondary-button is-hidden" type="button">打开转换文件目录</button><small id="mediaProcessingControlStatus">默认自动处理不兼容视频，同时转换 3 个任务</small></div><div class="manage-toolbar conversion-progress-toolbar"><label class="search-field">搜索任务<input id="mediaProcessingSearch" type="search" placeholder="按影片名、房间号或状态筛选"></label><label class="check-line"><input id="mediaProcessingSelectAll" type="checkbox"> 全选筛选结果</label><label class="check-line destructive-option"><input id="mediaProcessingDeleteSource" type="checkbox"> 同时删除源文件</label><button id="deleteSelectedMediaProcessingBtn" class="danger-button" type="button" disabled>删除所选记录</button></div><p class="destructive-option-hint">“同时删除源文件”默认不勾选；勾选后应再次确认，并由服务器重新校验权限。</p><div id="conversionProgressList" class="manage-list"></div></div></div>
-  <div id="guestConvertModal" class="modal is-hidden" role="dialog" aria-modal="true" aria-labelledby="guestConvertTitle" aria-describedby="guestConvertDescription">
-    <div class="modal-card guest-convert-card">
-      <button id="closeGuestConvertBtn" class="modal-close" type="button" aria-label="关闭转为正式成员窗口">×</button>
-      <p class="eyebrow">保留当前进度</p>
-      <h2 id="guestConvertTitle">转为正式成员</h2>
-      <p id="guestConvertDescription" class="muted">在当前房间内完成注册。成功后会把本游客的资料、房间关系和观影信息迁移到新账号，不会跳离正在观看的房间。</p>
-      <form id="guestConvertForm" class="modal-form" novalidate>
-        <label>账号<input id="guestConvertUsername" autocomplete="username" required placeholder="字符类型和长度不限"></label>
-        <label>设置密码<span class="password-field"><input id="guestConvertPassword" type="password" autocomplete="new-password" required placeholder="字符类型和长度不限"><button id="toggleGuestConvertPasswordBtn" class="password-toggle" type="button" aria-label="显示设置密码" aria-pressed="false">显示</button></span></label>
-        <label>确认密码<span class="password-field"><input id="guestConvertPasswordConfirm" type="password" autocomplete="new-password" required placeholder="再次输入密码"><button id="toggleGuestConvertPasswordConfirmBtn" class="password-toggle" type="button" aria-label="显示确认密码" aria-pressed="false">显示</button></span></label>
-        <label>邮箱（选填）<input id="guestConvertEmail" type="email" autocomplete="email" maxlength="120" aria-describedby="guestConvertEmailRequirement" placeholder="填写后必须完成验证码校验"></label>
-        <div class="registration-email-verification guest-convert-email-verification">
-          <label>邮箱验证码<input id="guestConvertEmailCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" data-required-when="guestConvertEmail" aria-describedby="guestConvertEmailRequirement" placeholder="请输入 6 位验证码"></label>
-          <button id="sendGuestConvertEmailCodeBtn" class="secondary-button" type="button">发送验证码</button>
-        </div>
-        <p id="guestConvertEmailRequirement" class="form-hint">邮箱可留空；填写邮箱时必须先发送并填写验证码。</p>
-        <p id="guestConvertStatus" class="form-status" role="status" aria-live="polite"></p>
-        <button class="primary-button full" type="submit">注册并迁移当前游客资料</button>
-      </form>
-    </div>
+    <!-- 成员 -->
+    <aside class="panel panel-right" id="memberPanel">
+      <div class="panel-head"><div><p class="eyebrow">在线成员</p><h2>房间成员</h2></div><span class="count" id="memberCount">0</span></div>
+      <div class="room-code-card"><small>房间号</small><strong id="roomCodeBig">------</strong><button id="shareBtn" class="btn toned full" type="button"><svg class="ic"><use href="#i-link"/></svg> 分享房间地址</button></div>
+      <div id="memberList" class="scroller cards"></div>
+      <div id="ownerBar" class="owner-bar is-hidden"><strong>房主控制</strong><label class="check"><input id="lockToggle" type="checkbox"> 锁定播放控制</label><label class="check"><input id="volSyncToggle" type="checkbox"> 音量同步</label></div>
+    </aside>
   </div>
-  <div id="agreementModal" class="modal agreement-modal is-hidden" role="dialog" aria-modal="true"><div class="modal-card agreement-card"><h2 id="agreementTitle">SyncWatch同步观影 使用协议</h2><small id="agreementVersion"></small><div id="agreementText" class="agreement-text"></div><label class="check-line"><input id="agreementCheck" type="checkbox"> 我已完整阅读并同意遵守本协议</label><button id="acceptAgreementBtn" class="primary-button full" type="button" disabled>同意并进入</button><button id="declineAgreementBtn" class="secondary-button full" type="button">不同意并退出登录</button></div></div>
-  <div id="ownerExitModal" class="modal is-hidden" role="dialog" aria-modal="true" aria-labelledby="ownerExitTitle"><div class="modal-card owner-exit-card"><p class="eyebrow">房主退出</p><h2 id="ownerExitTitle">请选择如何处理当前房间</h2><p class="muted">意外断线只会让您的账号离开，不会关闭或删除房间。</p><div class="owner-exit-actions"><button data-owner-exit="leave" class="primary-button owner-exit-default" type="button"><strong>只退出房间</strong><small>房间继续保留并允许其他成员观看</small></button><button data-owner-exit="close" class="warning-button" type="button"><strong>关闭并存档</strong><small>成员退出，完整保留影片、聊天和进度</small></button><button data-owner-exit="delete" class="danger-button" type="button"><strong>永久删除房间</strong><small>删除全部媒体和记录，无法恢复</small></button><button data-owner-exit="cancel" class="text-button" type="button">取消</button></div></div></div>
-  <div id="desktopCloseModal" class="modal desktop-close-modal is-hidden" role="dialog" aria-modal="true" aria-labelledby="desktopCloseTitle"><div class="modal-card desktop-close-card"><div class="desktop-close-heading"><span aria-hidden="true">SW</span><div><p class="eyebrow">SyncWatch同步观影 服务器</p><h2 id="desktopCloseTitle" data-copy-key="closeDialog.title">请选择关闭方式</h2></div></div><p class="desktop-close-description" data-copy-key="closeDialog.description">最小化到托盘后，服务器、房间和临时公网连接会继续运行；退出程序会停止本机服务。</p><div class="desktop-close-actions"><button data-desktop-close="minimize" class="primary-button" type="button" data-copy-key="closeDialog.minimize"><strong>最小化到托盘</strong><small>保持服务器和当前房间在线</small></button><button data-desktop-close="restart" class="secondary-button" type="button" data-copy-key="closeDialog.restart"><strong>重新启动</strong><small>安全关闭服务后重新打开程序</small></button><button data-desktop-close="quit" class="danger-button" type="button" data-copy-key="closeDialog.quit"><strong>退出程序</strong><small>停止本机服务器与公网连接</small></button><button data-desktop-close="new-server" class="secondary-button" type="button" data-copy-key="closeDialog.newServer"><strong>打开新的服务器</strong><small>保留当前服务，使用独立数据目录和可用端口</small></button><button data-desktop-close="cancel" class="text-button" type="button" data-copy-key="closeDialog.cancel">取消</button></div><p id="desktopCloseStatus" class="setting-status" aria-live="polite"></p></div></div>
-  <div id="screenNoticeOverlay" class="screen-notice-overlay is-hidden" role="alert"><div><small id="screenNoticeSender"></small><p id="screenNoticeText"></p><button id="closeScreenNoticeBtn" type="button">关闭</button></div></div>
-  <div id="roomSwitchSuccessOverlay" class="room-switch-success-overlay is-hidden" role="status"><div><button id="closeRoomSwitchSuccessBtn" class="notice-close-button" type="button" aria-label="关闭房间切换提示" title="关闭提示">×</button><strong>房间切换成功</strong><span id="roomSwitchSuccessText"></span></div></div>
-  <div id="f11PromptModal" class="modal f11-prompt-modal is-hidden" role="dialog" aria-modal="true" aria-labelledby="f11PromptTitle"><div class="modal-card f11-prompt-card"><button id="closeF11PromptBtn" class="modal-close" type="button" aria-label="关闭快捷键功能">×</button><p class="eyebrow">操作说明</p><h2 id="f11PromptTitle">快捷键功能</h2><p class="muted">常用快捷键都在这里；输入框、下拉框中输入时不会触发观影快捷键。<span id="f11PromptCountdown">提示将在 10 秒后自动关闭。</span></p><ul class="shortcut-list"><li><kbd>F11</kbd><span>浏览器全屏观影</span></li><li><kbd>F12</kbd><span>应用内全屏观影</span></li><li><kbd>F2</kbd> 或 <kbd>Enter</kbd><span>全屏打开边看边聊</span></li><li><kbd>L</kbd><span>锁定或解锁全屏画面操作</span></li><li><kbd>Esc</kbd><span>退出弹窗、菜单或全屏</span></li><li><kbd>Ctrl</kbd> + <kbd>0</kbd><span>重置浏览器缩放</span></li><li><kbd>F5</kbd><span>刷新当前页面</span></li></ul><div class="f11-prompt-actions"><button id="enterF11NowBtn" class="primary-button" type="button">立即全屏</button><button id="ignoreF11OnceBtn" class="secondary-button" type="button">本次忽略</button></div><label class="f11-prompt-preference">下次提示<select id="f11PromptPreference"><option value="next">下次继续提示</option><option value="day">一天内不提示</option><option value="week">一周内不提示</option><option value="never">永久不提示</option></select></label><button id="saveF11PreferenceBtn" class="text-button" type="button">保存提示设置</button></div></div>
-  <div id="roomEntryNoticeModal" class="modal room-entry-notice-modal is-hidden" role="dialog" aria-modal="true" aria-labelledby="roomEntryNoticeTitle"><div class="modal-card room-entry-notice-card"><button id="closeRoomEntryNoticeBtn" class="modal-close" type="button" aria-label="关闭进房通知">×</button><p class="eyebrow">房间通知</p><h2 id="roomEntryNoticeTitle">欢迎进入房间</h2><div id="roomEntryNoticeMessage" class="room-entry-notice-message"></div><p id="roomEntryNoticeCountdown" class="muted">通知将在 10 秒后自动关闭。</p><div class="f11-prompt-actions"><button id="confirmRoomEntryNoticeBtn" class="primary-button" type="button">我知道了</button><button id="ignoreRoomEntryNoticeBtn" class="secondary-button" type="button">本次忽略</button></div><label class="f11-prompt-preference">下次提示<select id="roomEntryNoticePreference"><option value="next">下次继续提示</option><option value="day">一天内不提示</option><option value="week">一周内不提示</option><option value="never">永久不提示</option></select></label><button id="saveRoomEntryNoticePreferenceBtn" class="text-button" type="button">保存提示设置</button></div></div>
-  <div id="onboardingGuideModal" class="modal onboarding-guide-modal is-hidden" role="dialog" aria-modal="true" aria-labelledby="onboardingGuideTitle" aria-describedby="onboardingGuideDescription"><div class="modal-card onboarding-guide-card"><button id="closeOnboardingGuideBtn" class="modal-close" type="button" aria-label="关闭新手教程">×</button><p class="eyebrow">SyncWatch同步观影 · 新手引导</p><h2 id="onboardingGuideTitle">欢迎开始同步观影</h2><p id="onboardingGuideDescription" class="muted"></p><div id="onboardingGuideProgress" class="onboarding-guide-progress" role="list" aria-label="教程步骤"></div><section id="onboardingGuideStep" class="onboarding-guide-step" aria-live="polite"></section><div class="onboarding-guide-actions"><button id="onboardingGuideSkipBtn" class="text-button" type="button">跳过教程</button><span></span><button id="onboardingGuideBackBtn" class="secondary-button" type="button">上一步</button><button id="onboardingGuideNextBtn" class="primary-button" type="button">下一步</button></div></div></div>
-  <div id="appDialog" class="modal app-dialog is-hidden" role="dialog" aria-modal="true" aria-labelledby="appDialogTitle" aria-describedby="appDialogDescription" data-copy-dynamic="true">
-    <div class="modal-card app-dialog-card">
-      <button id="appDialogCloseBtn" class="modal-close" type="button" aria-label="关闭窗口" data-copy-key="dialog.close" data-copy-attr="aria-label">×</button>
-      <form id="appDialogForm" novalidate>
-        <p class="eyebrow">SyncWatch同步观影</p>
-        <h2 id="appDialogTitle">请输入</h2>
-        <p id="appDialogDescription" class="muted"></p>
-        <label id="appDialogInputGroup"><span id="appDialogInputLabel">内容</span><span class="password-field"><input id="appDialogInput" type="text" autocomplete="off"><button id="appDialogPasswordToggle" data-copy-key="dialog.passwordToggle" class="password-toggle is-hidden" type="button" aria-label="显示密码" aria-pressed="false">显示</button></span></label>
-        <label id="appDialogSelectGroup" class="is-hidden"><span id="appDialogSelectLabel">请选择</span><select id="appDialogSelect"><option value="">请选择</option></select></label>
-        <label id="appDialogConfirmGroup" class="is-hidden"><span id="appDialogConfirmLabel">确认密码</span><span class="password-field"><input id="appDialogConfirmInput" type="password" autocomplete="new-password"><button id="appDialogConfirmPasswordToggle" data-copy-key="dialog.confirmPasswordToggle" class="password-toggle" type="button" aria-label="显示确认密码" aria-pressed="false">显示</button></span></label>
-        <p id="appDialogError" class="app-dialog-error is-hidden" role="alert"></p>
-        <div class="app-dialog-actions"><button id="appDialogFillRiskBtn" class="text-button is-hidden" type="button" data-copy-key="dialog.fillRisk">一键填入确认文字</button><button id="appDialogBackBtn" class="secondary-button is-hidden" type="button" data-copy-key="dialog.back">上一步</button><button id="appDialogCancelBtn" class="secondary-button" type="button" data-copy-key="dialog.cancel">取消</button><button id="appDialogConfirmBtn" class="primary-button" type="submit" data-copy-key="dialog.confirm">确定</button></div>
-      </form>
-    </div>
-  </div>
-  <div id="chatContextMenu" class="chat-context-menu is-hidden" role="menu" aria-label="聊天记录操作"><button id="chatContextDeleteBtn" type="button" role="menuitem">删除这条聊天记录</button></div>
-  <button id="clearAllToastsBtn" class="clear-all-toasts-button is-hidden" type="button" aria-controls="toastRegion" aria-label="一键清空所有通知"><span aria-hidden="true">×</span><span>清空全部通知</span></button>
-  <div id="toastRegion" class="toast-region" aria-live="polite"></div>
-  <div id="reconnectOverlay" class="reconnect-overlay is-hidden"><button id="closeReconnectOverlayBtn" class="notice-close-button reconnect-close-button" type="button" aria-label="关闭网络提示" title="关闭提示">×</button><span>⚠</span><strong>网络波动</strong><small id="reconnectMessage">正在重新连接…</small><button id="reconnectRetryBtn" class="secondary-button" type="button">立即重试</button></div>
-  <script src="/socket.io/socket.io.js"></script><script src="/js/network-quality-policy.js"></script><script src="/js/media-network-recovery.js"></script><script src="/js/friend-account-ui.js"></script><script src="/js/ui-copy-runtime.js"></script><script src="/js/app.js"></script><script src="/js/avatar-tools.js"></script><script src="/js/ai-workbench.js"></script><script src="/js/notification-preferences.js"></script>
-<button id="videoManagementBatchCoverBtn" class="is-hidden" type="button" aria-hidden="true" data-copy-ignore="true">批量随机封面</button>
+
+  <nav class="mobile-nav"><button class="mnav active" data-mnav="watch" type="button"><svg class="ic"><use href="#i-play"/></svg>观影</button><button class="mnav" data-mnav="library" type="button"><svg class="ic"><use href="#i-grid"/></svg>片库</button><button class="mnav" data-mnav="chat" type="button"><svg class="ic"><use href="#i-message"/></svg>聊天</button><button class="mnav" data-mnav="members" type="button"><svg class="ic"><use href="#i-users"/></svg>成员</button></nav>
+</section>
+
+<!-- ============ 通知（轻量，不遮屏幕） ============ -->
+<div id="toasts" class="toasts" aria-live="polite"></div>
+<div id="screenNotice" class="screen-notice is-hidden"><svg class="ic"><use href="#i-megaphone"/></svg><span id="noticeText"></span><button id="noticeClose" class="icon-btn" type="button"><svg class="ic"><use href="#i-x"/></svg></button></div>
+<div id="reconnectBar" class="reconnect is-hidden"><svg class="ic"><use href="#i-alert"/></svg><strong>网络波动</strong><span id="reconnectText">正在重新连接…</span></div>
+<div id="controlRequest" class="request-bar is-hidden"><span id="requestText"></span><button id="requestAllow" class="btn primary" type="button">允许</button><button id="requestDeny" class="btn toned" type="button">拒绝</button></div>
+<div id="dialogHost" class="dialog-host is-hidden"><div class="dialog-scrim" id="dialogScrim"></div><section class="dialog" id="dialog" role="dialog" aria-modal="true"><div class="dialog-head"><h2 id="dialogTitle">标题</h2><button id="dialogClose" class="icon-btn" type="button"><svg class="ic"><use href="#i-x"/></svg></button></div><div id="dialogBody" class="dialog-body"></div></section></div>
+<div id="mobileMenu" class="mobile-sheet is-hidden"></div>
+
+<script src="/socket.io/socket.io.js"></script>
+<script src="/js/main.js"></script>
 </body>
 </html>
